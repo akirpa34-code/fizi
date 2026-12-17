@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="ru" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажер по физике — Подготовка к экзамену</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- MathJax Configuration & CDN -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            startup: {
+                typeset: false
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        /* 3D Card Flip Styles */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Custom scrollbar for card back */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(156, 163, 175, 0.5);
+            border-radius: 20px;
+        }
+        .dark .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(75, 85, 99, 0.7);
+        }
+        /* Prevent text selection during rapid clicking */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 font-sans">
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-slate-800 shadow-sm border-b border-slate-200 dark:border-slate-700 sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                    Φ
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Физика: Экзамен</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Флеш-карточки с LaTeX</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="addCardBtn" class="px-3 py-1.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition flex items-center gap-1.5">
+                    <span>+</span> <span class="hidden sm:inline">Добавить карточку</span>
+                </button>
+                <button id="resetProgressBtn" class="px-3 py-1.5 text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition" title="Сбросить прогресс">
+                    Сброс
+                </button>
+                <button id="themeToggle" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition" title="Переключить тему">
+                    <!-- Sun / Moon icon injected by JS -->
+                    <span id="themeIcon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 flex flex-col gap-5">
+        
+        <!-- Progress Bar -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-2 text-sm">
+                <span class="font-medium text-slate-700 dark:text-slate-300">Общий прогресс («Знаю»)</span>
+                <span id="progressText" class="font-bold text-emerald-600 dark:text-emerald-400">0% (0 / 0)</span>
+            </div>
+            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <!-- Filters: Section & Status -->
+        <section class="flex flex-col gap-3">
+            <!-- Section Filter -->
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="sectionFilter" class="text-sm font-medium text-slate-600 dark:text-slate-400">Раздел:</label>
+                <select id="sectionFilter" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none flex-1 sm:flex-none min-w-[240px]">
+                    <option value="all">Все разделы</option>
+                    <option value="Раздел 1. Физические основы механики">Раздел 1. Механика</option>
+                    <option value="Раздел 2. Колебания и волны">Раздел 2. Колебания и волны</option>
+                    <option value="Раздел 3. Электростатика и постоянный ток">Раздел 3. Электростатика и ток</option>
+                </select>
+            </div>
+
+            <!-- Status Tabs -->
+            <div class="flex flex-wrap gap-2" id="statusFilters">
+                <button data-status="all" class="status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border">
+                    Все <span class="badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-200 dark:bg-slate-700">0</span>
+                </button>
+                <button data-status="new" class="status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border">
+                    Не изучено <span class="badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-200 dark:bg-slate-700">0</span>
+                </button>
+                <button data-status="dontknow" class="status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border">
+                    Не знаю <span class="badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300">0</span>
+                </button>
+                <button data-status="hard" class="status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border">
+                    Знаю плохо <span class="badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">0</span>
+                </button>
+                <button data-status="know" class="status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border">
+                    Знаю <span class="badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">0</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Flashcard Area -->
+        <section class="flex-1 flex flex-col items-center justify-center my-2">
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl p-10 text-center shadow-md border border-slate-200 dark:border-slate-700">
+                <div class="text-5xl mb-3">🎉</div>
+                <h2 class="text-xl font-bold mb-2">В этой категории пусто</h2>
+                <p class="text-slate-500 dark:text-slate-400 text-sm mb-5">Выберите другой фильтр статуса или раздела, чтобы продолжить подготовку.</p>
+                <button id="showAllBtn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium transition">
+                    Показать все карточки
+                </button>
+            </div>
+
+            <!-- 3D Card Container -->
+            <div id="cardWrapper" class="w-full max-w-3xl h-[440px] sm:h-[520px] perspective-1000 cursor-pointer no-select">
+                <div id="flashcard" class="relative w-full h-full transform-style-3d">
+                    
+                    <!-- Front Side (Question) -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden bg-white dark:bg-slate-800 rounded-3xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-start justify-between gap-3">
+                            <span id="cardSection" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/40 px-3 py-1 rounded-lg">
+                                Раздел
+                            </span>
+                            <span id="cardStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                Новая
+                            </span>
+                        </div>
+
+                        <div class="my-auto text-center px-2">
+                            <div id="cardTicket" class="text-sm font-bold text-slate-400 dark:text-slate-500 mb-3">Билет 1</div>
+                            <h2 id="cardQuestion" class="text-xl sm:text-2xl font-bold leading-snug text-slate-800 dark:text-slate-100">
+                                Загрузка вопроса...
+                            </h2>
+                        </div>
+
+                        <div class="text-center text-xs text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5">
+                            <span>Нажмите на карточку или</span>
+                            <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">Пробел</kbd>
+                            <span>чтобы увидеть ответ</span>
+                        </div>
+                    </div>
+
+                    <!-- Back Side (Answer) -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-800 rounded-3xl shadow-lg border-2 border-indigo-500/30 dark:border-indigo-400/30 p-5 sm:p-7 flex flex-col">
+                        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 mb-3 shrink-0">
+                            <span id="cardBackTicket" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">Билет 1 — Ответ</span>
+                            <span class="text-xs text-slate-400">Кликните по пустому месту, чтобы перевернуть</span>
+                        </div>
+
+                        <div id="cardAnswer" class="flex-1 overflow-y-auto custom-scroll text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200 pr-2 space-y-2.5 select-text cursor-text">
+                            Загрузка ответа...
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Evaluation Buttons -->
+            <div id="actionButtons" class="w-full max-w-3xl grid grid-cols-3 gap-3 sm:gap-4 mt-6">
+                <button data-rate="dontknow" class="rate-btn py-3.5 px-2 sm:px-4 rounded-2xl font-semibold text-sm sm:text-base bg-red-500 hover:bg-red-600 active:scale-95 text-white shadow-md hover:shadow-lg transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                    <span>Не знаю</span>
+                </button>
+                <button data-rate="hard" class="rate-btn py-3.5 px-2 sm:px-4 rounded-2xl font-semibold text-sm sm:text-base bg-amber-500 hover:bg-amber-600 active:scale-95 text-white shadow-md hover:shadow-lg transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                    <span>Знаю плохо</span>
+                </button>
+                <button data-rate="know" class="rate-btn py-3.5 px-2 sm:px-4 rounded-2xl font-semibold text-sm sm:text-base bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white shadow-md hover:shadow-lg transition flex flex-col sm:flex-row items-center justify-center gap-1.5">
+                    <span>Знаю</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Add Card Modal -->
+    <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Добавить свою карточку</h3>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-2xl leading-none">&times;</button>
+            </div>
+            <form id="addCardForm" class="flex flex-col gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Раздел</label>
+                    <select id="newSection" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="Раздел 1. Физические основы механики">Раздел 1. Физические основы механики</option>
+                        <option value="Раздел 2. Колебания и волны">Раздел 2. Колебания и волны</option>
+                        <option value="Раздел 3. Электростатика и постоянный ток">Раздел 3. Электростатика и постоянный ток</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Номер билета / Заголовок</label>
+                    <input type="text" id="newTicket" required placeholder="Например: Билет 53" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Вопрос</label>
+                    <textarea id="newQuestion" required rows="2" placeholder="Введите текст вопроса..." class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Ответ (поддерживается LaTeX, например $E=mc^2$)</label>
+                    <textarea id="newAnswer" required rows="4" placeholder="Введите подробный ответ с формулами..." class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 mt-2">
+                    <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 transition">Отмена</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm/Toast Modal (No alert/confirm) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-sm p-6 text-center">
+            <h3 class="text-lg font-bold mb-2">Сбросить прогресс?</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Все статусы карточек вернутся в положение «Не изучено». Добавленные вами карточки сохранятся.</p>
+            <div class="flex justify-center gap-3">
+                <button id="cancelResetBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 transition">Отмена</button>
+                <button id="confirmResetBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 hover:bg-red-700 text-white shadow-sm transition">Сбросить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Полная база всех 51 билетов с несокращенной теорией, доказательствами и выводами формул
+        const INITIAL_CARDS = [
+            // Раздел 1. Физические основы механики
+            {
+                id: 't1',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 1',
+                question: 'Предмет классической механики. Модели в механике (материальная точка, абсолютно твердое тело).',
+                answer: `<p><b>Теория.</b> Классическая механика изучает законы механического движения макроскопических тел со скоростями, много меньшими скорости света в вакууме $(v \\ll c)$. Делится на кинематику (описание движения без учета причин), динамику (влияние взаимодействий на движение) и статику (равновесие тел).</p>
+<p><b>Модели.</b> Материальная точка (МТ) — тело, размерами и формой которого можно пренебречь в условиях данной задачи (когда расстояния много больше размеров тела или при поступательном движении). Абсолютно твердое тело (АТТ) — система материальных точек, расстояния между которыми остаются неизменными при любых взаимодействиях $(|r_i - r_j| = \\text{const})$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't2',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 2',
+                question: 'Система отсчета. Системы координат. Траектория, длина пути, вектор перемещения.',
+                answer: `<p><b>Теория.</b> Система отсчета (СО) — совокупность тела отсчета, связанной с ним системы координат и прибора для измерения времени (часов). Основные системы координат: декартова $(x, y, z)$, цилиндрическая $(\\rho, \\varphi, z)$, сферическая $(r, \\theta, \\varphi)$. Траектория — непрерывная линия, описываемая МТ в пространстве с течением времени. Длина пути $\\Delta s$ — скалярная величина, равная длине участка траектории, пройденного точкой за время $\\Delta t$. Вектор перемещения $\\Delta r$ — вектор, проведенный из начального положения точки в конечное.</p>
+<p><b>Вывод связи.</b> По определению разности радиус-векторов: $\\Delta r = r(t+\\Delta t) - r(t) = \\Delta x\\,i + \\Delta y\\,j + \\Delta z\\,k$. При $\\Delta t \\to 0$ хорда стягивается в дугу: $|dr| = ds = \\sqrt{dx^2 + dy^2 + dz^2}$. Интегрируя, получаем длину пути:</p>
+<p>$$s = \\int_{t_1}^{t_2} \\sqrt{\\dot{x}^2 + \\dot{y}^2 + \\dot{z}^2}\\,dt.$$</p>`,
+                status: 'new'
+            },
+            {
+                id: 't3',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 3',
+                question: 'Кинематика материальной точки: скорость и ускорение. Прямая и обратная задачи кинематики.',
+                answer: `<p><b>Теория.</b> Мгновенная скорость $v$ характеризует быстроту изменения радиус-вектора и направлена по касательной к траектории. Мгновенное ускорение $a$ характеризует быстроту изменения вектора скорости.</p>
+<p><b>Вывод формул.</b> Средняя скорость $\\langle v \\rangle = \\Delta r / \\Delta t$. Переходя к пределу при $\\Delta t \\to 0$, получаем мгновенную скорость и аналогично ускорение:</p>
+<p>$$v = \\lim_{\\Delta t \\to 0} \\frac{\\Delta r}{\\Delta t} = \\frac{dr}{dt} = \\dot{r}, \\qquad a = \\lim_{\\Delta t \\to 0} \\frac{\\Delta v}{\\Delta t} = \\frac{dv}{dt} = \\frac{d^2 r}{dt^2} = \\ddot{r}.$$</p>
+<p><b>Задачи кинематики.</b> Прямая задача: по известному закону движения $r(t)$ найти $v(t)$ и $a(t)$ путем дифференцирования. Обратная задача: по известному ускорению $a(t)$ и начальным условиям $(r_0, v_0)$ найти $v(t)$ и $r(t)$ интегрированием: $v(t) = v_0 + \\int_0^t a(t)\\,dt$, $r(t) = r_0 + \\int_0^t v(t)\\,dt$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't4',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 4',
+                question: 'Ускорение материальной точки. Разложение ускорения на нормальное и тангенциальное.',
+                answer: `<p><b>Теория.</b> При криволинейном движении полное ускорение $a$ раскладывают на тангенциальную составляющую $a_\\tau$ (характеризует изменение модуля скорости) и нормальную $a_n$ (характеризует изменение направления скорости, направлена к центру кривизны траектории).</p>
+<p><b>Вывод формулы.</b> Запишем скорость через единичный касательный вектор $\\tau$: $v = v\\tau$. Продифференцируем по времени:</p>
+<p>$$a = \\frac{d(v\\tau)}{dt} = \\frac{dv}{dt}\\tau + v\\frac{d\\tau}{dt}.$$</p>
+<p>За малое время $dt$ точка проходит дугу $ds = R\\,d\\varphi$ ($R$ — радиус кривизны), а вектор $\\tau$ поворачивается на угол $d\\varphi$. Так как $|\\tau| = 1$, приращение $|d\\tau| = 1\\cdot d\\varphi = ds/R$, и направлено оно по внутренней нормали $n$: $d\\tau = \\frac{ds}{R}n$. Подставляя в производную, получаем:</p>
+<p>$$a = \\frac{dv}{dt}\\tau + v\\frac{ds}{R\\,dt}n = \\frac{dv}{dt}\\tau + \\frac{v^2}{R}n = a_\\tau + a_n, \\qquad a = \\sqrt{a_\\tau^2 + a_n^2}.$$</p>`,
+                status: 'new'
+            },
+            {
+                id: 't5',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 5',
+                question: 'Кинематика вращательного движения: угловая скорость и угловое ускорение. Связь линейных и угловых величин.',
+                answer: `<p><b>Теория.</b> При вращении АТТ вокруг неподвижной оси все точки описывают окружности с центрами на оси. Положение тела задается углом поворота $\\varphi(t)$. Угловая скорость $\\omega$ и угловое ускорение $\\varepsilon$ направлены вдоль оси вращения по правилу правого винта.</p>
+<p><b>Вывод формул.</b> По определению $\\omega = \\frac{d\\varphi}{dt}$. Для точки на расстоянии $R$ от оси длина дуги $ds = R\\,d\\varphi$. Дифференцируя по времени, находим линейную скорость и тангенциальное ускорение:</p>
+<p>$$v = \\frac{ds}{dt} = R\\frac{d\\varphi}{dt} = \\omega R, \\quad a_\\tau = \\frac{dv}{dt} = R\\frac{d\\omega}{dt} = \\varepsilon R, \\quad a_n = \\frac{v^2}{R} = \\omega^2 R.$$</p>
+<p>В векторной форме (где $r$ — радиус-вектор от точки на оси вращения): $v = [\\omega, r]$, $a_\\tau = [\\varepsilon, r]$, $a_n = [\\omega, [\\omega, r]]$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't6',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 6',
+                question: 'Первый закон Ньютона. Инерциальные системы отсчета. Принцип относительности Галилея.',
+                answer: `<p><b>Теория.</b> Первый закон Ньютона: существуют такие системы отсчета, называемые инерциальными (ИСО), относительно которых всякая материальная точка сохраняет состояние покоя или равномерного прямолинейного движения, если на нее не действуют другие тела или их действие скомпенсировано.</p>
+<p><b>Преобразования и принцип Галилея.</b> Пусть ИСО $K'$ движется относительно ИСО $K$ поступательно с постоянной скоростью $V_0$. В классической механике время абсолютно $(t = t')$, а радиус-векторы связаны соотношением $r = r' + V_0 t$. Дифференцируя дважды по времени при $V_0 = \\text{const}$:</p>
+<p>$$v = v' + V_0, \\qquad a = a'.$$</p>
+<p>Принцип относительности Галилея: ускорение инвариантно относительно перехода между ИСО, следовательно, все законы классической механики (уравнения динамики) одинаковы во всех ИСО, и никакими механическими опытами внутри замкнутой системы нельзя установить, покоится она или движется равномерно и прямолинейно.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't7',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 7',
+                question: 'Динамика материальной точки. Масса, импульс, сила. Второй закон Ньютона. Третий закон Ньютона.',
+                answer: `<p><b>Теория.</b> Масса $m$ — скалярная физическая величина, являющаяся мерой инертных и гравитационных свойств тела. Импульс $p = mv$ — векторная мера механического движения. Сила $F$ — векторная мера механического действия на тело со стороны других тел или полей.</p>
+<p><b>Второй закон Ньютона.</b> В ИСО скорость изменения импульса материальной точки равна равнодействующей всех приложенных к ней сил: $\\frac{dp}{dt} = F$. Вывод для постоянной массы $(m = \\text{const})$: $\\frac{d(mv)}{dt} = m\\frac{dv}{dt} = ma = F$.</p>
+<p><b>Третий закон Ньютона.</b> Две материальные точки действуют друг на друга с силами, равными по модулю, противоположными по направлению и действующими вдоль прямой, соединяющей эти точки: $F_{12} = -F_{21}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't8',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 8',
+                question: 'Импульс материальной точки и импульс силы. Закон сохранения импульса.',
+                answer: `<p><b>Теория и вывод.</b> Из второго закона Ньютона $dp = F\\,dt$. Интегрируя за время $\\Delta t = t_2 - t_1$, получаем теорему об изменении импульса:</p>
+<p>$$\\Delta p = p_2 - p_1 = \\int_{t_1}^{t_2} F\\,dt = I,$$</p>
+<p>где $I$ — импульс силы. Для системы из $N$ материальных точек сложим уравнения движения всех частиц:</p>
+<p>$$\\frac{d}{dt}\\sum_{i=1}^N p_i = \\sum_{i=1}^N F_i^{\\text{внеш}} + \\sum_{i=1}^N \\sum_{j \\ne i} F_{ij}^{\\text{внут}}.$$</p>
+<p>По третьему закону Ньютона внутренние силы попарно компенсируются $(F_{ij} + F_{ji} = 0)$, поэтому $\\frac{dP}{dt} = F^{\\text{внеш}}$.</p>
+<p><b>Закон сохранения импульса.</b> Если система замкнута $(F^{\\text{внеш}} = 0)$ или сумма внешних сил равна нулю, то полный импульс системы сохраняется: $P = \\sum_{i=1}^N m_i v_i = \\text{const}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't9',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 9',
+                question: 'Механическая работа и мощность. Работа консервативных сил.',
+                answer: `<p><b>Теория.</b> Элементарной работой $dA$ силы $F$ на перемещении $dr$ называется скалярное произведение $dA = (F, dr) = F\\cos\\alpha\\,ds$. Полная работа на участке пути $1 \\to 2$: $A_{12} = \\int_1^2 (F, dr)$. Мощность $N$ — скорость совершения работы: $N = \\frac{dA}{dt} = \\frac{(F, dr)}{dt} = (F, v)$.</p>
+<p><b>Консервативные силы.</b> Силы, работа которых не зависит от формы траектории, а определяется только начальным и конечным положениями тела, называются консервативными (потенциальными). Отсюда следует, что работа консервативной силы по любому замкнутому контуру равна нулю:</p>
+<p>$$\\oint (F_{\\text{конс}}, dr) = A_{12} + A_{21} = A_{12} - A_{12} = 0.$$</p>
+<p>Примеры: сила тяжести, сила упругости, кулоновская и гравитационная силы.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't10',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 10',
+                question: 'Кинетическая энергия материальной точки. Потенциальная энергия.',
+                answer: `<p><b>Теория и вывод кинетической энергии.</b> Кинетическая энергия $E_k$ — энергия механического движения. Вычислим работу равнодействующей силы $F$ при перемещении МТ из точки 1 в точку 2, используя второй закон Ньютона $F = m\\frac{dv}{dt}$ и $dr = v\\,dt$:</p>
+<p>$$A_{12} = \\int_1^2 (F, dr) = \\int_1^2 m\\left(\\frac{dv}{dt}, v\\,dt\\right) = \\int_{v_1}^{v_2} mv\\,dv = \\frac{mv_2^2}{2} - \\frac{mv_1^2}{2} = E_{k2} - E_{k1}.$$</p>
+<p>Отсюда $E_k = \\frac{mv^2}{2} = \\frac{p^2}{2m}$.</p>
+<p><b>Потенциальная энергия.</b> Потенциальная энергия $E_p$ — энергия взаимодействия тел, зависящая от их взаимного расположения. Для консервативных сил работа равна убыли потенциальной энергии: $dA_{\\text{конс}} = -dE_p$ или $A_{12}^{\\text{конс}} = E_{p1} - E_{p2}$. Связь силы и потенциальной энергии: $F_{\\text{конс}} = -\\nabla E_p = -\\text{grad}\\,E_p$. Примеры: $E_p = mgh$ (однородное поле тяжести), $E_p = \\frac{kx^2}{2}$ (упругая деформация).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't11',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 11',
+                question: 'Закон сохранения механической энергии.',
+                answer: `<p><b>Теория и доказательство.</b> Рассмотрим систему МТ, на которые действуют консервативные внутренние и внешние силы $(F_{\\text{конс}})$, а также неконсервативные силы $(F_{\\text{неконс}})$. По теореме об изменении кинетической энергии суммарная работа всех сил равна приращению кинетической энергии системы:</p>
+<p>$$\\Delta E_k = A_{\\text{конс}} + A_{\\text{неконс}}.$$</p>
+<p>По определению потенциальной энергии $A_{\\text{конс}} = -\\Delta E_p$. Подставляя это выражение, получаем:</p>
+<p>$$\\Delta E_k = -\\Delta E_p + A_{\\text{неконс}} \\Rightarrow \\Delta(E_k + E_p) = \\Delta E = A_{\\text{неконс}},$$</p>
+<p>где $E = E_k + E_p$ — полная механическая энергия системы.</p>
+<p><b>Формулировка закона.</b> В замкнутой системе тел, между которыми действуют только консервативные силы (т.е. при $A_{\\text{неконс}} = 0$), полная механическая энергия сохраняется: $E = E_k + E_p = \\text{const}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't12',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 12',
+                question: 'Понятие АТТ. Центр масс, скорость и уравнение движения центра масс.',
+                answer: `<p><b>Теория.</b> Абсолютно твердое тело (АТТ) — недеформируемое тело, расстояние между любыми двумя точками которого постоянно. Центр масс (ЦМ) системы — геометрическая точка $C$, радиус-вектор которой определяется как средневзвешенное радиус-векторов всех частиц системы:</p>
+<p>$$r_C = \\frac{\\sum_{i=1}^N m_i r_i}{\\sum_{i=1}^N m_i} = \\frac{1}{M}\\sum_{i=1}^N m_i r_i \\quad \\left(\\text{для сплошного тела: } r_C = \\frac{1}{M}\\int r\\,dm\\right).$$</p>
+<p><b>Вывод скорости и уравнения движения ЦМ.</b> Продифференцируем $r_C$ по времени:</p>
+<p>$$v_C = \\frac{dr_C}{dt} = \\frac{1}{M}\\sum_{i=1}^N m_i\\frac{dr_i}{dt} = \\frac{1}{M}\\sum_{i=1}^N p_i = \\frac{P}{M} \\Rightarrow P = Mv_C.$$</p>
+<p>Дифференцируя еще раз и используя $\\frac{dP}{dt} = F^{\\text{внеш}}$, получаем теорему о движении центра масс:</p>
+<p>$$M\\frac{dv_C}{dt} = Ma_C = \\sum_{i=1}^N F_i^{\\text{внеш}}.$$</p>
+<p>Центр масс системы движется как материальная точка, в которой сосредоточена вся масса системы и к которой приложены все внешние силы.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't13',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 13',
+                question: 'Момент силы и момент импульса материальной точки. Закон сохранения момента импульса.',
+                answer: `<p><b>Теория.</b> Моментом силы $M$ относительно неподвижной точки $O$ называется векторное произведение радиус-вектора точки приложения силы $r$ (проведенного из $O$) на вектор силы $F$: $M = [r, F]$. Моментом импульса $L$ МТ относительно точки $O$ называется векторное произведение $L = [r, p]$.</p>
+<p><b>Вывод уравнения моментов и закона сохранения.</b> Продифференцируем $L$ по времени:</p>
+<p>$$\\frac{dL}{dt} = \\frac{d}{dt}[r, p] = \\left[\\frac{dr}{dt}, p\\right] + \\left[r, \\frac{dp}{dt}\\right].$$</p>
+<p>Так как $\\frac{dr}{dt} = v$ коллинеарен $p = mv$, первое векторное произведение $[v, mv] = 0$. По второму закону Ньютона $\\frac{dp}{dt} = F$, поэтому $\\frac{dL}{dt} = [r, F] = M$.</p>
+<p>Для системы частиц внутренние силы действуют вдоль соединяющих их прямых, и их моменты относительно любого центра попарно компенсируются $(M_{ij} + M_{ji} = [r_i - r_j, F_{ij}] = 0)$. Следовательно, $\\frac{dL_{\\text{сист}}}{dt} = M^{\\text{внеш}}$. Если суммарный момент внешних сил равен нулю $(M^{\\text{внеш}} = 0)$, то полный момент импульса системы сохраняется: $L_{\\text{сист}} = \\text{const}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't14',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 14-18',
+                question: 'Момент инерции абсолютно твердого тела. Примеры расчета (диск, кольцо, стержень, цилиндр, сфера). Теорема Штейнера.',
+                answer: `<p><b>Теория.</b> Момент инерции $J$ АТТ относительно оси — скалярная физическая величина, являющаяся мерой инертности тела во вращательном движении: $J = \\sum_{i=1}^N m_i r_i^2 = \\int r^2\\,dm$, где $r_i$ — расстояние от элемента массы до оси вращения.</p>
+<p><b>Теорема Штейнера (Гюйгенса-Штейнера).</b> Момент инерции тела относительно произвольной оси равен сумме момента инерции $J_C$ относительно параллельной оси, проходящей через центр масс, и произведения массы тела $M$ на квадрат расстояния $d$ между осями: $J = J_C + Md^2$.</p>
+<p><b>Доказательство:</b> поместим начало координат в ЦМ, ось $z$ направим по оси через ЦМ, а параллельную ось $z'$ сместим вдоль оси $x$ на расстояние $d$. Для элемента с координатами $(x, y)$ расстояние до оси $z$ равно $r^2 = x^2 + y^2$, до оси $z'$ равно $r'^2 = (x-d)^2 + y^2$. Интегрируем:</p>
+<p>$$J = \\int ((x-d)^2 + y^2)\\,dm = \\int (x^2+y^2)\\,dm - 2d\\int x\\,dm + d^2\\int dm = J_C + Md^2,$$</p>
+<p>так как по определению центра масс $\\int x\\,dm = Mx_C = 0$.</p>
+<p><b>Примеры расчета (ось через центр масс):</b><br>
+• <i>Тонкое кольцо (обруч)</i> радиуса $R$ и массы $M$ (ось перпендикулярна плоскости): все элементы на расстоянии $R$, поэтому $J = \\int R^2\\,dm = MR^2$.<br>
+• <i>Однородный тонкий стержень</i> длины $l$ и массы $M$ (ось перпендикулярна стержню через середину): $\\lambda = M/l, dm = \\lambda\\,dx$. $J_C = \\int_{-l/2}^{l/2} x^2 \\frac{M}{l}\\,dx = \\frac{M}{l}\\frac{x^3}{3}\\big|_{-l/2}^{l/2} = \\frac{1}{12}Ml^2$. Через конец стержня (по теореме Штейнера, $d = l/2$): $J = \\frac{1}{12}Ml^2 + M(\\frac{l}{2})^2 = \\frac{1}{3}Ml^2$.<br>
+• <i>Однородный диск (или сплошной цилиндр)</i> радиуса $R$ и массы $M$ (ось симметрии): разобьем на тонкие кольца радиуса $r$ и ширины $dr$. $dS = 2\\pi r\\,dr$, $dm = \\frac{M}{\\pi R^2}2\\pi r\\,dr = \\frac{2M}{R^2}r\\,dr$. $J_C = \\int_0^R r^2 \\frac{2M}{R^2}r\\,dr = \\frac{2M}{R^2}\\frac{R^4}{4} = \\frac{1}{2}MR^2$.<br>
+• <i>Однородный шар (сфера сплошная)</i> радиуса $R$ и массы $M$ (ось через центр): разобьем шар на тонкие диски толщиной $dz$ на высоте $z$ от центра $(-R \\le z \\le R)$. $r(z) = \\sqrt{R^2 - z^2}$, $dm = \\rho\\pi r^2 dz$, $\\rho = \\frac{M}{\\frac{4}{3}\\pi R^3}$. $dJ = \\frac{1}{2}r^2 dm = \\frac{1}{2}\\rho\\pi(R^2-z^2)^2 dz$:</p>
+<p>$$J_C = \\frac{1}{2}\\rho\\pi\\int_{-R}^R (R^4 - 2R^2 z^2 + z^4)\\,dz = \\frac{1}{2}\\left(\\frac{3M}{4\\pi R^3}\\right)\\pi\\cdot 2\\left(R^5 - \\frac{2}{3}R^5 + \\frac{1}{5}R^5\\right) = \\frac{2}{5}MR^2.$$</p>
+<p><i>Примечание:</i> для тонкостенной полой сферы (сферической оболочки) $J_C = \\frac{2}{3}MR^2$ (выводится из $J_{\\text{шара}} = \\int \\frac{2}{3}r^2\\,dm$ дифференцированием по $R$).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't19',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 19',
+                question: 'Основное уравнение динамики вращательного движения твердого тела.',
+                answer: `<p><b>Теория и вывод.</b> Рассмотрим вращение АТТ вокруг неподвижной оси $z$. Разобьем тело на $N$ элементарных масс $m_i$ на расстояниях $r_i$ от оси. Линейная скорость $i$-й точки $v_i = \\omega r_i$. Проекция момента импульса $i$-й точки на ось $z$: $L_{iz} = r_i p_i = r_i m_i v_i = m_i r_i^2 \\omega$.</p>
+<p>Суммируя по всем точкам тела, находим проекцию полного момента импульса на ось вращения:</p>
+<p>$$L_z = \\sum_{i=1}^N m_i r_i^2 \\omega = \\omega \\sum_{i=1}^N m_i r_i^2 = J_z \\omega.$$</p>
+<p>Подставим это выражение в уравнение моментов $\\frac{dL_z}{dt} = M_z^{\\text{внеш}}$. Для АТТ момент инерции относительно неподвижной оси постоянен $(J_z = \\text{const})$, следовательно:</p>
+<p>$$\\frac{d(J_z\\omega)}{dt} = J_z\\frac{d\\omega}{dt} = J_z\\varepsilon_z = M_z^{\\text{внеш}}.$$</p>
+<p>Это основное уравнение динамики вращательного движения: произведение момента инерции тела относительно оси на угловое ускорение равно суммарному моменту внешних сил относительно этой оси.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't20',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 20',
+                question: 'Кинетическая энергия вращающегося твердого тела. Работа силы при вращательном движении.',
+                answer: `<p><b>Вывод кинетической энергии.</b> Разобьем АТТ, вращающееся вокруг неподвижной оси с угловой скоростью $\\omega$, на элементарные массы $m_i$. Кинетическая энергия тела равна сумме кинетических энергий всех его элементов:</p>
+<p>$$E_k = \\sum_{i=1}^N \\frac{m_i v_i^2}{2} = \\sum_{i=1}^N \\frac{m_i (\\omega r_i)^2}{2} = \\frac{\\omega^2}{2}\\sum_{i=1}^N m_i r_i^2 = \\frac{J\\omega^2}{2}.$$</p>
+<p>При плоском движении (качении) по теореме Кёнига: $E_k = \\frac{Mv_C^2}{2} + \\frac{J_C\\omega^2}{2}$.</p>
+<p><b>Вывод работы при вращении.</b> Пусть к точке $B$ тела на расстоянии $R$ от оси приложена сила $F$. При повороте тела на малый угол $d\\varphi$ точка $B$ проходит дугу $ds = R\\,d\\varphi$. Элементарная работа силы: $dA = F_\\tau ds = F_\\tau R\\,d\\varphi = M_z\\,d\\varphi$, где $M_z = F_\\tau R$ — момент силы относительно оси вращения. Полная работа: $A = \\int_{\\varphi_1}^{\\varphi_2} M_z\\,d\\varphi$. Используя $M_z = J\\frac{d\\omega}{dt}$, получаем $dA = J\\frac{d\\omega}{dt}\\omega\\,dt = J\\omega\\,d\\omega = d\\left(\\frac{J\\omega^2}{2}\\right) = dE_k$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't21',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 21',
+                question: 'Закон всемирного тяготения. Законы Кеплера. Космические скорости.',
+                answer: `<p><b>Теория.</b> Закон всемирного тяготения Ньютона: две материальные точки массами $m_1$ и $m_2$ притягиваются друг к другу с силой, прямо пропорциональной произведению их масс и обратно пропорциональной квадрату расстояния $r$ между ними: $F = G\\frac{m_1 m_2}{r^2}$ ($G = 6{,}67\\cdot 10^{-11}\\text{ Н}\\cdot\\text{м}^2/\\text{кг}^2$).</p>
+<p><b>Законы Кеплера:</b> (1) Каждая планета движется по эллипсу, в одном из фокусов которого находится Солнце. (2) Радиус-вектор планеты за равные промежутки времени описывает равные площади (следствие сохранения момента импульса в центральном поле: $\\frac{dS}{dt} = \\frac{L}{2m} = \\text{const}$). (3) Квадраты периодов обращения планет вокруг Солнца относятся как кубы больших полуосей их орбит: $\\frac{T_1^2}{T_2^2} = \\frac{a_1^3}{a_2^3}$.</p>
+<p><b>Вывод космических скоростей.</b><br>
+<i>Первая космическая скорость $(v_1)$</i> — скорость для круговой орбиты вблизи поверхности планеты радиуса $R$ и массы $M$. Гравитационная сила сообщает центростремительное ускорение: $G\\frac{Mm}{R^2} = \\frac{mv_1^2}{R} \\Rightarrow v_1 = \\sqrt{\\frac{GM}{R}} = \\sqrt{gR} \\approx 7{,}9$ км/с (для Земли).<br>
+<i>Вторая космическая скорость $(v_2)$</i> — минимальная скорость для преодоления притяжения планеты (ухода на бесконечность с $v_\\infty = 0$). Из закона сохранения энергии $(E_p(\\infty) = 0)$: $\\frac{mv_2^2}{2} - G\\frac{Mm}{R} = 0 \\Rightarrow v_2 = \\sqrt{\\frac{2GM}{R}} = \\sqrt{2}v_1 \\approx 11{,}2$ км/с (для Земли).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't22',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 22',
+                question: 'Неинерциальные системы отсчета. Силы инерции.',
+                answer: `<p><b>Теория.</b> Неинерциальная система отсчета (НИСО) — система отсчета, движущаяся с ускорением (поступательно или вращательно) относительно ИСО. В НИСО законы Ньютона не выполняются в обычной форме.</p>
+<p><b>Вывод сил инерции.</b> Пусть НИСО $K'$ движется относительно ИСО $K$ поступательно с ускорением $a_0$ и вращается с постоянной угловой скоростью $\\omega$. Ускорение тела в ИСО связано с его ускорением $a'$ в НИСО формулой Кориолиса:</p>
+<p>$$a = a' + a_0 + [\\omega, [\\omega, r']] + 2[\\omega, v'].$$</p>
+<p>Умножим на массу $m$, учтем $ma = F$ (реальная сила взаимодействия) и выразим $ma'$:</p>
+<p>$$ma' = F - ma_0 - m[\\omega, [\\omega, r']] - 2m[\\omega, v'] = F + F_{\\text{ин.пост}} + F_{\\text{цб}} + F_{\\text{кор}}.$$</p>
+<p>Здесь введены фиктивные силы инерции (не подчиняющиеся третьему закону Ньютона): сила инерции поступательного движения $F_{\\text{ин.пост}} = -ma_0$, центробежная сила инерции $F_{\\text{цб}} = m\\omega^2 R_\\perp$ и сила Кориолиса $F_{\\text{кор}} = 2m[v', \\omega]$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't23',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 23',
+                question: 'Постулаты специальной теории относительности (СТО).',
+                answer: `<p><b>Теория.</b> Сформулированы А. Эйнштейном в 1905 г. на основе обобщения опытных фактов (в частности, опыта Майкельсона-Морли) и анализа электродинамики Максвелла.</p>
+<p><b>Формулировка постулатов:</b><br>
+1. <i>Принцип относительности Эйнштейна:</i> все законы природы (не только механические, но и электромагнитные, оптические и др.) инвариантны относительно перехода от одной инерциальной системы отсчета к другой. Все ИСО равноправны.<br>
+2. <i>Принцип инвариантности скорости света:</i> скорость света в вакууме одинакова во всех ИСО, равна $c \\approx 3\\cdot 10^8$ м/с и не зависит ни от движения источника, ни от движения приемника света.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't23s',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 23*',
+                question: 'Преобразования Галилея.',
+                answer: `<p><b>Теория.</b> Преобразования Галилея устанавливают связь между координатами и временем одного и того же события в двух различных ИСО $K$ и $K'$ в рамках классической (ньютоновской) механики $(v \\ll c)$. В основе лежат аксиомы об абсолютности пространства и абсолютности времени $(t = t')$.</p>
+<p><b>Вывод координатных преобразований и закона сложения скоростей.</b> Пусть $K'$ движется относительно $K$ поступательно с постоянной скоростью $V_0$ вдоль оси $x$ ($x$ и $x'$ совпадают, $y \\parallel y', z \\parallel z'$), а при $t = t' = 0$ начала координат $O$ и $O'$ совпадают. За время $t$ начало $O'$ сместится на $r_{O'} = V_0 t$. Радиус-вектор точки $M$: $r = r' + V_0 t$. Проецируя на оси, получаем прямые и обратные преобразования Галилея:</p>
+<p>$$\\begin{cases} x = x' + V_0 t, \\\\ y = y', \\\\ z = z', \\\\ t = t', \\end{cases} \\qquad \\begin{cases} x' = x - V_0 t, \\\\ y' = y, \\\\ z' = z, \\\\ t' = t. \\end{cases}$$</p>
+<p>Дифференцируя $r = r' + V_0 t$ по времени $t$ ($dt = dt'$), получаем классический закон сложения скоростей: $v = \\frac{dr}{dt} = \\frac{dr'}{dt'} + V_0 = v' + V_0$.</p>
+<p><b>Доказательство инвариантности законов Ньютона.</b> Дифференцируя еще раз при $V_0 = \\text{const}$: $a = \\frac{dv}{dt} = \\frac{dv'}{dt'} + \\frac{dV_0}{dt} = a'$. Ускорение инвариантно $(a = a')$. Так как масса $m$ и силы взаимодействия (зависящие только от относительных расстояний и скоростей) также инвариантны, второй закон Ньютона имеет одинаковый вид в обеих ИСО: $ma = F \\iff ma' = F'$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't24',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 24',
+                question: 'Преобразования Лоренца. Следствия из преобразований (относительность одновременности, сокращение длины, замедление времени).',
+                answer: `<p><b>Теория и вывод преобразований.</b> Пусть ИСО $K'$ движется вдоль оси $x$ ИСО $K$ со скоростью $V$, и в момент $t = t' = 0$ начала координат совпадают. Из однородности пространства-времени преобразования линейны: $x' = \\gamma(x - Vt)$, $y' = y$, $z' = z$, а обратное преобразование в силу равноправия ИСО имеет вид $x = \\gamma(x' + Vt')$. Пусть при $t = 0$ из начала координат испускается световой импульс вдоль оси $x$. По второму постулату СТО в обеих системах фронт волны описывается уравнениями $x = ct$ и $x' = ct'$. Перемножая выражения для $x$ и $x'$:</p>
+<p>$$xx' = \\gamma^2(x - Vt)(x' + Vt') \\Rightarrow c^2 tt' = \\gamma^2 tt'(c^2 - V^2).$$</p>
+<p>Отсюда находим лоренц-фактор $\\gamma = \\frac{1}{\\sqrt{1 - V^2/c^2}} = \\frac{1}{\\sqrt{1 - \\beta^2}}$ $(\\beta = V/c)$. Подставляя $x' = \\gamma(x - Vt)$ в $x = \\gamma(x' + Vt')$, выражаем $t'$ и получаем прямые преобразования Лоренца:</p>
+<p>$$x' = \\frac{x - Vt}{\\sqrt{1 - V^2/c^2}}, \\quad y' = y, \\quad z' = z, \\quad t' = \\frac{t - \\frac{V}{c^2}x}{\\sqrt{1 - V^2/c^2}}.$$</p>
+<p><b>Следствия:</b><br>
+• <i>Относительность одновременности:</i> два события, одновременные в $K$ $(t_1 = t_2)$, но происходящие в разных точках $(x_1 \\ne x_2)$, в $K'$ неодновременны: $\\Delta t' = t_2' - t_1' = -\\frac{\\gamma V}{c^2}(x_2 - x_1) \\ne 0$.<br>
+• <i>Лоренцево сокращение длины:</i> пусть стержень покоится в $K'$, его собственная длина $l_0 = x_2' - x_1'$. Чтобы измерить длину $l = x_2 - x_1$ в $K$, нужно зафиксировать концы одновременно в $K$ $(t_1 = t_2)$. Из $x_2' - x_1' = \\gamma(x_2 - x_1)$ получаем: $l = l_0\\sqrt{1 - V^2/c^2}$ (движущийся стержень сокращается в направлении движения).<br>
+• <i>Замедление времени:</i> пусть часы покоятся в $K'$ $(x_1' = x_2')$. Интервал собственного времени $\\Delta\\tau = t_2' - t_1'$. Из обратного преобразования $t = \\gamma(t' + \\frac{V}{c^2}x')$ при $\\Delta x' = 0$ находим: $\\Delta t = \\frac{\\Delta\\tau}{\\sqrt{1 - V^2/c^2}}$ (движущиеся часы идут медленнее покоящихся).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't25',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 25',
+                question: 'Релятивистский импульс. Основное уравнение релятивистской динамики.',
+                answer: `<p><b>Теория и вывод.</b> Классический импульс $mv$ не сохраняется при релятивистских столкновениях в разных ИСО. Чтобы закон сохранения импульса выполнялся во всех ИСО и переходил в классический при $v \\ll c$, импульс определяется через дифференциал собственного времени $d\\tau = dt\\sqrt{1 - v^2/c^2}$:</p>
+<p>$$p = m\\frac{dr}{d\\tau} = \\frac{mv}{\\sqrt{1 - v^2/c^2}} = \\gamma mv,$$</p>
+<p>где $m$ — инвариантная масса покоя частицы.</p>
+<p><b>Основное уравнение релятивистской динамики.</b> Имеет ту же форму $\\frac{dp}{dt} = F$, что и в классике, но с релятивистским импульсом:</p>
+<p>$$\\frac{d}{dt}\\left(\\frac{mv}{\\sqrt{1 - v^2/c^2}}\\right) = F.$$</p>
+<p>Отсюда видно, что ускорение $a$ в общем случае не сонаправлено с силой $F$ (продольная и поперечная инертность различны).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't26',
+                section: 'Раздел 1. Физические основы механики',
+                ticket: 'Билет 26',
+                question: 'Релятивистская энергия. Взаимосвязь массы и энергии. Связь между энергией и импульсом частицы.',
+                answer: `<p><b>Вывод релятивистской энергии.</b> Вычислим работу силы $F$ по разгону частицы из состояния покоя до скорости $v$: $E_k = \\int_0^r F\\,dr = \\int_0^v \\frac{dp}{dt}v\\,dt = \\int_0^v v\\,d\\left(\\frac{mv}{\\sqrt{1 - v^2/c^2}}\\right)$. Интегрируя по частям $(\\int v\\,dp = vp - \\int p\\,dv)$:</p>
+<p>$$E_k = \\frac{mv^2}{\\sqrt{1 - v^2/c^2}} - \\int_0^v \\frac{mv\\,dv}{\\sqrt{1 - v^2/c^2}} = \\frac{mv^2}{\\sqrt{1 - v^2/c^2}} + mc^2\\left(\\sqrt{1 - v^2/c^2} - 1\\right) = \\frac{mc^2}{\\sqrt{1 - v^2/c^2}} - mc^2.$$</p>
+<p>Величина $E_0 = mc^2$ называется энергией покоя, а полная релятивистская энергия частицы равна: $E = E_0 + E_k = \\frac{mc^2}{\\sqrt{1 - v^2/c^2}} = \\gamma mc^2$. При $v \\ll c$ разложение $(1 - v^2/c^2)^{-1/2} \\approx 1 + \\frac{v^2}{2c^2}$ дает $E_k \\approx \\frac{mv^2}{2}$.</p>
+<p><b>Связь энергии и импульса.</b> Возведем в квадрат $E = \\gamma mc^2$ и $pc = \\gamma mvc$, затем вычтем второе из первого:</p>
+<p>$$E^2 - p^2 c^2 = \\gamma^2 m^2 c^4\\left(1 - \\frac{v^2}{c^2}\\right) = m^2 c^4 \\Rightarrow E^2 = p^2 c^2 + m^2 c^4.$$</p>
+<p>Правая часть является лоренц-инвариантом. Для безмассовых частиц (фотон, $m = 0$): $E = pc$.</p>`,
+                status: 'new'
+            },
+
+            // Раздел 2. Колебания и волны
+            {
+                id: 't27',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 27',
+                question: 'Гармонические колебания. Основные характеристики (амплитуда, фаза, частота, период).',
+                answer: `<p><b>Теория.</b> Гармоническими колебаниями называются периодические изменения физической величины $x(t)$ во времени, происходящие по закону синуса или косинуса: $x(t) = A\\cos(\\omega_0 t + \\varphi_0)$.</p>
+<p><b>Основные характеристики:</b><br>
+• <i>Амплитуда $A$ $(A > 0)$</i> — максимальное отклонение колеблющейся величины от положения равновесия.<br>
+• <i>Фаза колебаний $\\Phi(t) = \\omega_0 t + \\varphi_0$</i> — аргумент косинуса, определяющий состояние системы в момент времени $t$; $\\varphi_0$ — начальная фаза (при $t = 0$).<br>
+• <i>Период $T$</i> — наименьший промежуток времени, через который движение полностью повторяется: $x(t + T) = x(t)$.<br>
+• <i>Частота $\\nu = 1/T$</i> (измеряется в Гц) — число полных колебаний в единицу времени. Циклическая (круговая) частота $\\omega_0 = 2\\pi\\nu = \\frac{2\\pi}{T}$ (рад/с) — число колебаний за $2\\pi$ секунд.</p>
+<p>Дифференцируя $x(t)$ дважды, получаем дифференциальное уравнение гармонических колебаний: $\\ddot{x} + \\omega_0^2 x = 0$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't28',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 28',
+                question: 'Гармонический осциллятор. Пружинный, математический и физический маятники.',
+                answer: `<p><b>Теория.</b> Гармонический осциллятор — система, совершающая гармонические колебания под действием квазиупругой возвращающей силы (или момента силы), пропорциональной отклонению от положения равновесия.</p>
+<p><b>Вывод уравнений и периодов для трех маятников:</b><br>
+1. <i>Пружинный маятник</i> (груз массы $m$ на пружине жесткости $k$). По закону Гука $F_x = -kx$. По второму закону Ньютона: $m\\ddot{x} = -kx \\Rightarrow \\ddot{x} + \\frac{k}{m}x = 0 \\Rightarrow \\omega_0 = \\sqrt{\\frac{k}{m}}, \\; T = 2\\pi\\sqrt{\\frac{m}{k}}$.<br>
+2. <i>Математический маятник</i> (МТ массы $m$ на невесомой нерастяжимой нити длины $l$). Возвращающий момент силы тяжести $M_z = -mgl\\sin\\alpha$. Из $J\\ddot{\\alpha} = M_z$ (где $J = ml^2$) при малых углах $(\\sin\\alpha \\approx \\alpha)$: $ml^2\\ddot{\\alpha} = -mgl\\alpha \\Rightarrow \\ddot{\\alpha} + \\frac{g}{l}\\alpha = 0 \\Rightarrow \\omega_0 = \\sqrt{\\frac{g}{l}}, \\; T = 2\\pi\\sqrt{\\frac{l}{g}}$.<br>
+3. <i>Физический маятник</i> (АТТ массы $m$ с моментом инерции $J$, подвешенное на оси на расстоянии $d$ от центра масс). Возвращающий момент $M_z = -mgd\\sin\\alpha \\approx -mgd\\alpha$. Из $J\\ddot{\\alpha} = M_z$: $J\\ddot{\\alpha} = -mgd\\alpha \\Rightarrow \\ddot{\\alpha} + \\frac{mgd}{J}\\alpha = 0 \\Rightarrow \\omega_0 = \\sqrt{\\frac{mgd}{J}}, \\; T = 2\\pi\\sqrt{\\frac{J}{mgd}} = 2\\pi\\sqrt{\\frac{l_{\\text{пр}}}{g}}$, где $l_{\\text{пр}} = \\frac{J}{md}$ — приведенная длина физического маятника.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't29',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 29',
+                question: 'Сложение гармонических колебаний одного направления и одинаковой частоты (метод векторных диаграмм).',
+                answer: `<p><b>Теория и вывод.</b> Пусть точка участвует одновременно в двух гармонических колебаниях вдоль одной оси с одинаковой частотой $\\omega_0$: $x_1(t) = A_1\\cos(\\omega_0 t + \\varphi_1)$, $x_2(t) = A_2\\cos(\\omega_0 t + \\varphi_2)$.</p>
+<p>Представим каждое колебание в виде вектора длиной $A_i$, повернутого относительно оси $x$ на угол $\\omega_0 t + \\varphi_i$ и вращающегося с угловой скоростью $\\omega_0$. Проекция вектора на ось $x$ дает мгновенное смещение $x_i(t)$. Результирующее смещение $x(t) = x_1(t) + x_2(t)$ есть проекция векторной суммы $A = A_1 + A_2$, которая также вращается с угловой скоростью $\\omega_0$, то есть совершает гармоническое колебание $x(t) = A\\cos(\\omega_0 t + \\varphi)$.</p>
+<p>По теореме косинусов для треугольника векторов (угол между $A_1$ и $A_2$ равен $\\Delta\\varphi = \\varphi_2 - \\varphi_1$) находим амплитуду и начальную фазу:</p>
+<p>$$A^2 = A_1^2 + A_2^2 + 2A_1 A_2\\cos(\\varphi_2 - \\varphi_1), \\qquad \\text{tg}\\,\\varphi = \\frac{A_1\\sin\\varphi_1 + A_2\\sin\\varphi_2}{A_1\\cos\\varphi_1 + A_2\\cos\\varphi_2}.$$</p>
+<p>Частные случаи: при $\\Delta\\varphi = 2\\pi k$ амплитуда максимальна $A = A_1 + A_2$; при $\\Delta\\varphi = (2k+1)\\pi$ амплитуда минимальна $A = |A_1 - A_2|$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't30',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 30',
+                question: 'Сложение взаимно перпендикулярных колебаний. Фигуры Лиссажу. Биения.',
+                answer: `<p><b>Вывод уравнения траектории (фигуры Лиссажу).</b> Пусть точка участвует в колебаниях по осям $x$ и $y$ с одинаковой частотой $\\omega_0$: $x(t) = A\\cos(\\omega_0 t)$, $y(t) = B\\cos(\\omega_0 t + \\Delta\\varphi)$. Исключим время $t$. Из первого уравнения $\\cos(\\omega_0 t) = x/A$, $\\sin(\\omega_0 t) = \\pm\\sqrt{1 - x^2/A^2}$. Раскроем косинус суммы во втором:</p>
+<p>$$\\frac{y}{B} = \\cos(\\omega_0 t)\\cos\\Delta\\varphi - \\sin(\\omega_0 t)\\sin\\Delta\\varphi = \\frac{x}{A}\\cos\\Delta\\varphi \\mp \\sqrt{1 - \\frac{x^2}{A^2}}\\sin\\Delta\\varphi.$$</p>
+<p>Перенесем первый член влево и возведем в квадрат:</p>
+<p>$$\\frac{x^2}{A^2} + \\frac{y^2}{B^2} - \\frac{2xy}{AB}\\cos\\Delta\\varphi = \\sin^2\\Delta\\varphi.$$</p>
+<p>Это уравнение эллипса, вписанного в прямоугольник $2A \\times 2B$. При $\\Delta\\varphi = \\pi k$ вырождается в отрезок прямой $y = \\pm\\frac{B}{A}x$; при $\\Delta\\varphi = \\pm\\frac{\\pi}{2}$ — канонический эллипс $\\frac{x^2}{A^2} + \\frac{y^2}{B^2} = 1$. При рациональном отношении частот $\\omega_1/\\omega_2 = n/m$ траектория образует замкнутые кривые — фигуры Лиссажу.</p>
+<p><b>Биения.</b> При сложении двух сонаправленных колебаний с одинаковыми амплитудами $A_0$ и близкими частотами $\\omega_1$ и $\\omega_2$ $(|\\omega_1 - \\omega_2| \\ll \\omega_1)$:</p>
+<p>$$x(t) = A_0\\cos(\\omega_1 t) + A_0\\cos(\\omega_2 t) = 2A_0\\cos\\left(\\frac{\\omega_1 - \\omega_2}{2}t\\right)\\cos\\left(\\frac{\\omega_1 + \\omega_2}{2}t\\right).$$</p>
+<p>Возникают периодические изменения амплитуды с частотой биений $\\omega_{\\text{б}} = |\\omega_1 - \\omega_2|$ (так как модуль косинуса достигает максимума дважды за период).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't31',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 31',
+                question: 'Дифференциальное уравнение свободных затухающих колебаний и его решение. Параметры затухания.',
+                answer: `<p><b>Вывод уравнения и решения.</b> На осциллятор помимо возвращающей силы $-kx$ действует сила вязкого трения $F_{\\text{тр}} = -r\\dot{x}$ ($r$ — коэффициент сопротивления). По второму закону Ньютона: $m\\ddot{x} = -kx - r\\dot{x} \\Rightarrow \\ddot{x} + 2\\beta\\dot{x} + \\omega_0^2 x = 0$, где $\\beta = \\frac{r}{2m}$ — коэффициент затухания, $\\omega_0 = \\sqrt{k/m}$ — собственная частота. Ищем решение в виде $x = e^{\\lambda t}$. Характеристическое уравнение: $\\lambda^2 + 2\\beta\\lambda + \\omega_0^2 = 0$, корни $\\lambda_{1,2} = -\\beta \\pm \\sqrt{\\beta^2 - \\omega_0^2}$. При слабом затухании $(\\beta < \\omega_0)$ корни комплексные: $\\lambda_{1,2} = -\\beta \\pm i\\omega$, где $\\omega = \\sqrt{\\omega_0^2 - \\beta^2}$ — частота затухающих колебаний. Общее вещественное решение:</p>
+<p>$$x(t) = A_0 e^{-\\beta t}\\cos(\\omega t + \\varphi_0).$$</p>
+<p><b>Параметры затухания:</b><br>
+• <i>Время релаксации</i> $\\tau = 1/\\beta$ — время, за которое амплитуда $A(t) = A_0 e^{-\\beta t}$ уменьшается в $e$ раз.<br>
+• <i>Декремент затухания</i> $D = \\frac{A(t)}{A(t+T)} = e^{\\beta T}$.<br>
+• <i>Логарифмический декремент затухания</i> $\\vartheta = \\ln D = \\beta T = \\frac{T}{\\tau} = \\frac{1}{N_e}$ ($N_e$ — число колебаний за время $\\tau$).<br>
+• <i>Добротность</i> $Q = \\frac{\\pi}{\\vartheta} = \\frac{\\pi}{\\beta T} = \\frac{\\omega}{2\\beta} \\approx 2\\pi\\frac{E}{\\Delta E_T}$ (отношение энергии системы к потерям за период).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't32',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 32',
+                question: 'Дифференциальное уравнение вынужденных колебаний и его решение.',
+                answer: `<p><b>Теория и вывод.</b> На осциллятор дополнительно действует внешняя периодическая вынуждающая сила $F(t) = F_0\\cos(\\Omega t)$. Уравнение движения $m\\ddot{x} = -kx - r\\dot{x} + F_0\\cos(\\Omega t)$ после деления на $m$ принимает вид:</p>
+<p>$$\\ddot{x} + 2\\beta\\dot{x} + \\omega_0^2 x = f_0\\cos(\\Omega t), \\qquad f_0 = \\frac{F_0}{m}.$$</p>
+<p>Общее решение неоднородного уравнения равно сумме общего решения однородного (затухающего за время $\\sim 1/\\beta$) и частного решения, описывающего установившиеся вынужденные колебания на частоте $\\Omega$: $x_{\\text{уст}}(t) = A\\cos(\\Omega t - \\varphi)$. Подставим $x_{\\text{уст}}(t)$ (или методом векторных диаграмм, где векторы смещения, скорости и ускорения сдвинуты по фазе на $\\pi/2$) и приравняем коэффициенты при $\\cos(\\Omega t - \\varphi)$ и $\\sin(\\Omega t - \\varphi)$: $(\\omega_0^2 - \\Omega^2)A = f_0\\cos\\varphi$, $2\\beta\\Omega A = f_0\\sin\\varphi$.</p>
+<p>Возводя оба равенства в квадрат и складывая, а также деля второе на первое, получаем амплитуду и сдвиг фаз установившихся колебаний:</p>
+<p>$$A(\\Omega) = \\frac{F_0/m}{\\sqrt{(\\omega_0^2 - \\Omega^2)^2 + 4\\beta^2\\Omega^2}}, \\qquad \\text{tg}\\,\\varphi = \\frac{2\\beta\\Omega}{\\omega_0^2 - \\Omega^2}.$$</p>`,
+                status: 'new'
+            },
+            {
+                id: 't33',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 33',
+                question: 'Резонанс. Амплитуда и фаза вынужденных колебаний при резонансе.',
+                answer: `<p><b>Теория.</b> Резонанс — явление резкого возрастания амплитуды вынужденных колебаний при приближении частоты вынуждающей силы $\\Omega$ к резонансной частоте $\\Omega_{\\text{рез}}$.</p>
+<p><b>Вывод резонансной частоты, амплитуды и фазы.</b> Найдем максимум функции $A(\\Omega)$, минимизируя подкоренное выражение $g(\\Omega) = (\\omega_0^2 - \\Omega^2)^2 + 4\\beta^2\\Omega^2$. Возьмем производную по $\\Omega$ и приравняем к нулю:</p>
+<p>$$\\frac{dg}{d\\Omega} = 2(\\omega_0^2 - \\Omega^2)(-2\\Omega) + 8\\beta^2\\Omega = 4\\Omega(\\Omega^2 - \\omega_0^2 + 2\\beta^2) = 0.$$</p>
+<p>Отсюда при $\\omega_0^2 > 2\\beta^2$ находим резонансную частоту: $\\Omega_{\\text{рез}} = \\sqrt{\\omega_0^2 - 2\\beta^2}$. Подставляя $\\Omega_{\\text{рез}}$ в $A(\\Omega)$, получаем резонансную амплитуду:</p>
+<p>$$A_{\\text{рез}} = \\frac{F_0/m}{2\\beta\\sqrt{\\omega_0^2 - \\beta^2}} \\approx \\frac{F_0}{2m\\beta\\omega_0} = \\frac{F_0}{k}Q \\quad (\\text{при } \\beta \\ll \\omega_0).$$</p>
+<p>Фаза при $\\Omega = \\omega_0$ (приближенный резонанс): $\\text{tg}\\,\\varphi \\to \\infty \\Rightarrow \\varphi = \\pi/2$ (смещение отстает от силы на четверть периода, поэтому скорость совпадает по фазе с силой и поступление энергии максимально).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't34',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 34',
+                question: 'Волновые процессы. Продольные и поперечные волны. Уравнение бегущей волны.',
+                answer: `<p><b>Теория.</b> Волна — процесс распространения колебаний в сплошной среде или пространстве с течением времени, сопровождающийся переносом энергии без переноса вещества. В <i>продольных волнах</i> частицы среды колеблются вдоль направления распространения волны (возникают при деформациях сжатия-растяжения; возможны в твердых телах, жидкостях и газах). В <i>поперечных волнах</i> частицы колеблются перпендикулярно направлению распространения волны (возникают при деформациях сдвига; возможны только в твердых телах и на поверхности жидкостей).</p>
+<p><b>Вывод уравнения плоской бегущей волны.</b> Пусть в начале координат $(x = 0)$ источник совершает гармонические колебания $\\xi(0, t) = A\\cos(\\omega t + \\varphi_0)$. В точку среды с координатой $x$ возмущение доходит с запаздыванием на время $\\tau = x/v$ ($v$ — фазовая скорость волны). Следовательно, колебания в точке $x$ в момент $t$ повторяют колебания источника в момент $t - x/v$:</p>
+<p>$$\\xi(x, t) = A\\cos\\left(\\omega\\left(t - \\frac{x}{v}\\right) + \\varphi_0\\right) = A\\cos(\\omega t - kx + \\varphi_0),$$</p>
+<p>где $k = \\frac{\\omega}{v} = \\frac{2\\pi}{\\lambda}$ — волновое число, $\\lambda = vT$ — длина волны. Для волны, бегущей в отрицательном направлении оси $x$: $\\xi(x, t) = A\\cos(\\omega t + kx + \\varphi_0)$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't34s',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 34*',
+                question: 'Дифракция. Принцип Гюйгенса.',
+                answer: `<p><b>Теория.</b> Дифракция волн — явление огибания волнами препятствий, встречающихся на их пути, или проникновения волн в область геометрической тени (любое отклонение от законов геометрической оптики при распространении волн). Дифракция заметно проявляется, когда размеры препятствия или отверстия $d$ сравнимы с длиной волны $\\lambda$ или меньше ее $(d \\le \\lambda)$.</p>
+<p><b>Принцип Гюйгенса.</b> Каждая точка среды (волнового фронта), до которой дошло волновое возмущение в данный момент времени, сама становится источником вторичных элементарных сферических волн. Огибающая этих вторичных волн в любой последующий момент времени $t + \\Delta t$ дает новое положение волнового фронта (поверхности равных фаз).</p>
+<p><b>Доказательство закона отражения и преломления из принципа Гюйгенса:</b><br>
+1. <i>Закон отражения:</i> пусть плоский фронт $AB$ падает под углом $\\alpha$ на плоскую границу раздела со скоростью $v$. Пока край волны $B$ проходит путь $BC = v\\Delta t$ до границы (точки $C$), из точки $A$ успевает распространиться вторичная полусферическая волна радиуса $AD = v\\Delta t$. Проведем касательную $CD$ — это отраженный фронт. Прямоугольные треугольники $\\triangle ABC$ и $\\triangle ADC$ равны по гипотенузе $AC$ и катету $BC = AD = v\\Delta t$. Следовательно, угол падения $\\alpha = \\angle BAC$ равен углу отражения $\\alpha' = \\angle DCA$.<br>
+2. <i>Закон преломления (Снеллиуса):</i> пусть волна переходит из среды 1 (скорость $v_1$) в среду 2 (скорость $v_2$). За время $\\Delta t$ край фронта $B$ проходит путь $BC = v_1\\Delta t$, а вторичная волна из $A$ во второй среде проходит $AD = v_2\\Delta t$. Из прямоугольных треугольников $\\triangle ABC$ и $\\triangle ADC$ с общей гипотенузой $AC$: $\\sin\\alpha = \\frac{BC}{AC} = \\frac{v_1\\Delta t}{AC}$, $\\sin\\beta = \\frac{AD}{AC} = \\frac{v_2\\Delta t}{AC} \\Rightarrow \\frac{\\sin\\alpha}{\\sin\\beta} = \\frac{v_1}{v_2} = n_{21}$.</p>
+<p><i>Примечание (принцип Гюйгенса-Френеля):</i> Френель дополнил принцип Гюйгенса идеей интерференции вторичных волн, что позволило вычислять амплитуду и интенсивность дифракционной картины в любой точке пространства.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't35',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 35',
+                question: 'Фазовая и групповая скорость. Волновое уравнение.',
+                answer: `<p><b>Вывод фазовой скорости.</b> Фазовая скорость $v_\\phi$ — скорость перемещения в пространстве поверхности постоянной фазы $\\Phi = \\omega t - kx + \\varphi_0 = \\text{const}$. Дифференцируя условие постоянства фазы по времени: $\\omega\\,dt - k\\,dx = 0 \\Rightarrow v_\\phi = \\frac{dx}{dt} = \\frac{\\omega}{k}$.</p>
+<p><b>Вывод групповой скорости.</b> Групповая скорость $v_{\\text{гр}}$ — скорость движения центра волнового пакета (группы волн с близкими частотами $\\omega$ и волновыми числами $k$), с которой переносится энергия. Сложим две волны $\\xi_1 = A\\cos(\\omega t - kx)$ и $\\xi_2 = A\\cos((\\omega + d\\omega)t - (k + dk)x)$: $\\xi = 2A\\cos(\\frac{d\\omega}{2}t - \\frac{dk}{2}x)\\cos(\\omega t - kx)$. Максимум огибающей определяется условием $\\frac{d\\omega}{2}t - \\frac{dk}{2}x = \\text{const}$. Дифференцируя по времени, получаем:</p>
+<p>$$v_{\\text{гр}} = \\frac{dx}{dt} = \\frac{d\\omega}{dk} = \\frac{d(kv_\\phi)}{dk} = v_\\phi + k\\frac{dv_\\phi}{dk} = v_\\phi - \\lambda\\frac{dv_\\phi}{d\\lambda}.$$</p>
+<p><b>Волновое уравнение.</b> Возьмем вторые частные производные от $\\xi(x,t) = A\\cos(\\omega t - kx + \\varphi_0)$ по $t$ и по $x$: $\\frac{\\partial^2\\xi}{\\partial t^2} = -\\omega^2\\xi$, $\\frac{\\partial^2\\xi}{\\partial x^2} = -k^2\\xi$. Учитывая $v^2 = \\omega^2/k^2$, получаем одномерное (и трехмерное) волновое уравнение:</p>
+<p>$$\\frac{\\partial^2\\xi}{\\partial x^2} = \\frac{1}{v^2}\\frac{\\partial^2\\xi}{\\partial t^2} \\qquad \\left(\\Delta\\xi = \\frac{1}{v^2}\\frac{\\partial^2\\xi}{\\partial t^2}\\right).$$</p>`,
+                status: 'new'
+            },
+            {
+                id: 't36',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 36',
+                question: 'Интерференция волн. Стоячие волны.',
+                answer: `<p><b>Теория интерференции.</b> Интерференция — явление наложения двух или нескольких когерентных волн (имеющих одинаковую частоту и постоянную во времени разность фаз), при котором происходит устойчивое во времени перераспределение амплитуды результирующих колебаний в пространстве. При сложении двух когерентных волн с амплитудами $A_1, A_2$ и разностью хода $\\Delta = r_2 - r_1$ разность фаз равна $\\Delta\\varphi = \\frac{2\\pi}{\\lambda}\\Delta + (\\varphi_{02} - \\varphi_{01})$. Результирующая интенсивность $I \\propto A^2 = A_1^2 + A_2^2 + 2A_1 A_2\\cos\\Delta\\varphi$. Условие максимумов: $\\Delta\\varphi = 2\\pi m$ $(\\Delta = m\\lambda)$; условие минимумов: $\\Delta\\varphi = (2m+1)\\pi$ $(\\Delta = (2m+1)\\frac{\\lambda}{2})$.</p>
+<p><b>Вывод уравнения стоячей волны.</b> Стоячая волна образуется при интерференции двух встречных плоских волн одинаковой амплитуды и частоты:</p>
+<p>$$\\xi(x,t) = \\xi_1 + \\xi_2 = A\\cos(\\omega t - kx) + A\\cos(\\omega t + kx) = (2A\\cos kx)\\cos\\omega t.$$</p>
+<p>Здесь отсутствует перенос энергии, а амплитуда $A_{\\text{ст}}(x) = |2A\\cos kx|$ зависит только от координаты $x$. Координаты пучностей (максимумов, $|\\cos kx| = 1$): $x_{\\text{пуч}} = m\\frac{\\lambda}{2}$. Координаты узлов (неподвижных точек, $\\cos kx = 0$): $x_{\\text{уз}} = (2m+1)\\frac{\\lambda}{4}$. Расстояние между соседними узлами или пучностями равно $\\lambda/2$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't36s',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 36*',
+                question: 'Фазовая и групповая скорость, дисперсия.',
+                answer: `<p><b>Теория.</b> Дисперсией волн называется зависимость фазовой скорости $v_\\phi$ монохроматических волн в среде от их частоты $\\omega$ (или длины волны $\\lambda$), то есть $\\frac{dv_\\phi}{d\\omega} \\ne 0$ (в оптике $n = c/v_\\phi = n(\\omega)$). Среда, в которой наблюдается дисперсия, называется диспергирующей (в вакууме для ЭМ-волн дисперсии нет: $v_\\phi = v_{\\text{гр}} = c$).</p>
+<p><b>Вывод связи фазовой и групповой скоростей (формула Рэлея).</b> Для волнового пакета из двух волн $\\xi(x,t) = A\\cos(\\omega t - kx) + A\\cos((\\omega + d\\omega)t - (k + dk)x) = [2A\\cos(\\frac{d\\omega}{2}t - \\frac{dk}{2}x)]\\cos(\\omega t - kx)$ скорость центра пакета $v_{\\text{гр}} = \\frac{dx}{dt} = \\frac{d\\omega}{dk}$. Подставим $\\omega = kv_\\phi$: $v_{\\text{гр}} = \\frac{d(kv_\\phi)}{dk} = v_\\phi + k\\frac{dv_\\phi}{dk}$. Выразим через $\\lambda = \\frac{2\\pi}{k}$ $(dk = -\\frac{2\\pi}{\\lambda^2}d\\lambda \\Rightarrow \\frac{k}{dk} = -\\frac{\\lambda}{d\\lambda})$, получаем формулу Рэлея:</p>
+<p>$$v_{\\text{гр}} = v_\\phi - \\lambda\\frac{dv_\\phi}{d\\lambda}.$$</p>
+<p><b>Виды дисперсии:</b><br>
+• <i>Нормальная дисперсия:</i> с уменьшением $\\lambda$ (ростом $\\omega$) $n$ растет, $v_\\phi$ убывает $(\\frac{dv_\\phi}{d\\lambda} > 0, \\frac{dn}{d\\lambda} < 0)$. По формуле Рэлея $v_{\\text{гр}} < v_\\phi$.<br>
+• <i>Аномальная дисперсия:</i> вблизи полос поглощения; с ростом $\\omega$ $n$ падает, $v_\\phi$ растет $(\\frac{dv_\\phi}{d\\lambda} < 0, \\frac{dn}{d\\lambda} > 0)$, при этом $v_{\\text{гр}} > v_\\phi$.<br>
+• <i>Отсутствие дисперсии:</i> $\\frac{dv_\\phi}{d\\lambda} = 0 \\Rightarrow v_{\\text{гр}} = v_\\phi$ (волновой пакет не расплывается).</p>`,
+                status: 'new'
+            },
+            {
+                id: 't37',
+                section: 'Раздел 2. Колебания и волны',
+                ticket: 'Билет 37',
+                question: 'Звуковые волны. Эффект Доплера в акустике.',
+                answer: `<p><b>Теория звуковых волн.</b> Звуковые волны — упругие продольные волны в среде с частотами от 16 Гц до 20 кГц (ниже — инфразвук, выше — ультразвук). Скорость звука в газах выражается формулой Лапласа: $v = \\sqrt{\\frac{\\gamma RT}{\\mu}}$, где $\\gamma = C_p / C_V$ — показатель адиабаты.</p>
+<p><b>Вывод формулы эффекта Доплера в акустике.</b> Эффект Доплера — изменение частоты $\\nu$, воспринимаемой приемником, при движении источника и (или) приемника относительно среды со скоростями $v_{\\text{и}}$ и $v_{\\text{п}}$ вдоль соединяющей их прямой. Пусть источник излучает волны с частотой $\\nu_0$ $(T_0 = 1/\\nu_0)$, скорость звука $v$.<br>
+1. Источник движется к неподвижному приемнику со скоростью $v_{\\text{и}}$. За один период $T_0$ гребень проходит $vT_0$, источник смещается на $v_{\\text{и}}T_0$. Длина волны сжимается: $\\lambda' = (v - v_{\\text{и}})T_0 = \\frac{v - v_{\\text{и}}}{\\nu_0}$.<br>
+2. Приемник движется навстречу волне со скоростью $v_{\\text{п}}$. Относительная скорость волны и приемника $v + v_{\\text{п}}$. Частота приема: $\\nu = \\frac{v + v_{\\text{п}}}{\\lambda'} = \\nu_0\\frac{v + v_{\\text{п}}}{v - v_{\\text{и}}}$.</p>
+<p>Общая формула при движении по одной прямой: $\\nu = \\nu_0\\frac{v \\pm v_{\\text{п}}}{v \\mp v_{\\text{и}}}$, где верхние знаки соответствуют сближению, а нижние — удалению.</p>`,
+                status: 'new'
+            },
+
+            // Раздел 3. Электростатика и законы постоянного тока
+            {
+                id: 't38',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 38',
+                question: 'Электростатическое поле. Закон сохранения электрического заряда. Закон Кулона.',
+                answer: `<p><b>Теория.</b> Электростатическое поле — электрическое поле, создаваемое неподвижными в данной ИСО электрическими зарядами и не меняющееся со временем. Электрический заряд дискретен $(q = \\pm Ne$, где $e = 1{,}6\\cdot 10^{-19}$ Кл — элементарный заряд) и релятивистски инвариантен.</p>
+<p><b>Закон сохранения электрического заряда.</b> В электрически изолированной системе алгебраическая сумма электрических зарядов всех тел остается постоянной при любых процессах внутри системы: $\\sum_{i=1}^N q_i = \\text{const}$.</p>
+<p><b>Закон Кулона.</b> Сила электростатического взаимодействия двух неподвижных точечных зарядов $q_1$ и $q_2$ в вакууме прямо пропорциональна произведению модулей зарядов, обратно пропорциональна квадрату расстояния между ними и направлена вдоль прямой, соединяющей заряды:</p>
+<p>$$F_{12} = \\frac{1}{4\\pi\\varepsilon_0}\\frac{q_1 q_2}{r^2}\\frac{r_{12}}{r} = k\\frac{q_1 q_2}{r^3}r_{12},$$</p>
+<p>где $\\varepsilon_0 = 8{,}85\\cdot 10^{-12}$ Ф/м — электрическая постоянная, $k = \\frac{1}{4\\pi\\varepsilon_0} \\approx 9\\cdot 10^9\\text{ Н}\\cdot\\text{м}^2/\\text{Кл}^2$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't39',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 39',
+                question: 'Напряженность электростатического поля. Принцип суперпозиции. Поле электрического диполя.',
+                answer: `<p><b>Теория.</b> Напряженность электрического поля $E$ — силовая характеристика поля, равная отношению силы $F$, действующей на помещенный в данную точку пробный положительный точечный заряд $q_0$, к величине этого заряда: $E = \\frac{F}{q_0}$. Из закона Кулона поле точечного заряда $q$: $E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{q}{r^3}r$.</p>
+<p><b>Принцип суперпозиции.</b> Напряженность поля, создаваемого системой точечных зарядов, равна векторной сумме напряженностей полей, создаваемых каждым зарядом в отдельности: $E = \\sum_{i=1}^N E_i$ (для непрерывного распределения: $E = \\int dE$).</p>
+<p><b>Вывод поля электрического диполя.</b> Электрический диполь — система двух равных по модулю и противоположных по знаку точечных зарядов $+q$ и $-q$ на расстоянии $l$. Электрический момент диполя $p = ql$ направлен от $-q$ к $+q$. На больших расстояниях $(r \\gg l)$:<br>
+1. <i>На оси диполя</i> на расстоянии $r$ от центра: $E_\\parallel = E_+ - E_- = \\frac{q}{4\\pi\\varepsilon_0}\\left(\\frac{1}{(r-l/2)^2} - \\frac{1}{(r+l/2)^2}\\right) = \\frac{q}{4\\pi\\varepsilon_0}\\frac{2rl}{(r^2-l^2/4)^2} \\approx \\frac{2ql}{4\\pi\\varepsilon_0 r^3} = \\frac{2p}{4\\pi\\varepsilon_0 r^3}$.<br>
+2. <i>На перпендикуляре к оси (в экваториальной плоскости)</i>: $E_+ = E_- = \\frac{q}{4\\pi\\varepsilon_0(r^2+l^2/4)}$, а результирующий вектор направлен антипараллельно $p$: $E_\\perp = 2E_+\\cos\\alpha = 2\\frac{q}{4\\pi\\varepsilon_0(r^2+l^2/4)}\\frac{l/2}{\\sqrt{r^2+l^2/4}} \\approx \\frac{ql}{4\\pi\\varepsilon_0 r^3} = \\frac{p}{4\\pi\\varepsilon_0 r^3}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't40',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 40',
+                question: 'Теорема Гаусса для электростатического поля в вакууме и ее применение к расчету полей.',
+                answer: `<p><b>Теория и доказательство.</b> Поток вектора напряженности через площадку $dS$ с единичной внешней нормалью $n$ равен $d\\Phi_E = (E, dS) = E_n dS$. Теорема Гаусса: поток вектора напряженности электростатического поля в вакууме через любую замкнутую поверхность $S$ равен алгебраической сумме зарядов, охваченных этой поверхностью, деленной на $\\varepsilon_0$:</p>
+<p>$$\\Phi_E = \\oint_S (E, dS) = \\frac{1}{\\varepsilon_0}\\sum_i q_i^{\\text{внут}}.$$</p>
+<p><b>Доказательство:</b> окружим точечный заряд $q$ сферой радиуса $R$. В каждой точке $E \\parallel n$ и $E = \\frac{q}{4\\pi\\varepsilon_0 R^2}$. Поток: $\\Phi_E = E\\cdot 4\\pi R^2 = \\frac{q}{\\varepsilon_0}$. В силу закона обратных квадратов телесный угол $d\\Omega = \\frac{dS\\cos\\alpha}{r^2}$ не зависит от формы поверхности, поэтому для любой замкнутой поверхности, охватывающей $q$, $\\Phi_E = q/\\varepsilon_0$ (для внешнего заряда линии входят и выходят, $\\Phi_E = 0$). По принципу суперпозиции суммируем потоки.</p>
+<p><b>Применение к расчету симметричных полей:</b><br>
+• <i>Бесконечная равномерно заряженная плоскость</i> $(\\sigma)$: прямой цилиндр с основаниями $\\Delta S$. $2E\\Delta S = \\frac{\\sigma\\Delta S}{\\varepsilon_0} \\Rightarrow E = \\frac{\\sigma}{2\\varepsilon_0}$.<br>
+• <i>Бесконечная равномерно заряженная нить</i> $(\\tau)$: коаксиальный цилиндр радиуса $r$ и высоты $h$. $E\\cdot 2\\pi rh = \\frac{\\tau h}{\\varepsilon_0} \\Rightarrow E = \\frac{\\tau}{2\\pi\\varepsilon_0 r}$.<br>
+• <i>Равномерно заряженная сфера</i> $(R, q)$: концентрическая сфера радиуса $r$. При $r > R$: $E\\cdot 4\\pi r^2 = \\frac{q}{\\varepsilon_0} \\Rightarrow E = \\frac{q}{4\\pi\\varepsilon_0 r^2}$; при $r < R$: $E = 0$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't41',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 41',
+                question: 'Циркуляция вектора напряженности. Потенциал электростатического поля.',
+                answer: `<p><b>Доказательство потенциальности поля (теорема о циркуляции).</b> Вычислим работу силы поля точечного заряда $q$ при перемещении пробного заряда $q_0$ из точки 1 в точку 2:</p>
+<p>$$A_{12} = \\int_1^2 q_0(E, dr) = \\int_{r_1}^{r_2} \\frac{qq_0}{4\\pi\\varepsilon_0 r^2}\\,dr = \\frac{qq_0}{4\\pi\\varepsilon_0 r_1} - \\frac{qq_0}{4\\pi\\varepsilon_0 r_2}.$$</p>
+<p>Работа не зависит от формы траектории, а по принципу суперпозиции это справедливо для любого электростатического поля. Следовательно, электростатическое поле потенциально, а циркуляция вектора $E$ по любому замкнутому контуру $L$ равна нулю: $\\oint_L (E, dr) = 0$.</p>
+<p><b>Потенциал.</b> Потенциал — энергетическая характеристика поля, равная отношению потенциальной энергии $W_p$ пробного заряда в данной точке к величине этого заряда: $\\varphi = \\frac{W_p}{q_0}$. Для точечного заряда (при $\\varphi(\\infty) = 0$): $\\varphi = \\frac{q}{4\\pi\\varepsilon_0 r}$. Для системы зарядов: $\\varphi = \\sum_{i=1}^N \\frac{q_i}{4\\pi\\varepsilon_0 r_i}$. Работа поля равна $A_{12} = q_0(\\varphi_1 - \\varphi_2)$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't42',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 42',
+                question: 'Связь напряженности и потенциала. Эквипотенциальные поверхности.',
+                answer: `<p><b>Вывод связи.</b> Элементарная работа поля $dA = q_0(E, dr) = q_0 E_l dl$, где $E_l$ — проекция $E$ на направление перемещения $dl$. С другой стороны, $dA = -dW_p = -q_0 d\\varphi$. Приравнивая оба выражения: $q_0 E_l dl = -q_0 d\\varphi \\Rightarrow E_l = -\\frac{\\partial\\varphi}{\\partial l}$. Записывая по декартовым осям $E_x = -\\frac{\\partial\\varphi}{\\partial x}$, $E_y = -\\frac{\\partial\\varphi}{\\partial y}$, $E_z = -\\frac{\\partial\\varphi}{\\partial z}$, получаем векторную связь:</p>
+<p>$$E = -\\left(\\frac{\\partial\\varphi}{\\partial x}i + \\frac{\\partial\\varphi}{\\partial y}j + \\frac{\\partial\\varphi}{\\partial z}k\\right) = -\\text{grad}\\,\\varphi = -\\nabla\\varphi.$$</p>
+<p>Вектор напряженности направлен в сторону наиболее быстрого убывания потенциала.</p>
+<p><b>Эквипотенциальные поверхности.</b> Это геометрическое место точек, имеющих одинаковый потенциал $(\\varphi(x,y,z) = \\text{const})$. При перемещении по эквипотенциальной поверхности $d\\varphi = 0$, откуда $E_l = -\\frac{d\\varphi}{dl} = 0$, то есть силовые линии вектора $E$ в каждой точке перпендикулярны эквипотенциальным поверхностям.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't43',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 43',
+                question: 'Проводники в электростатическом поле. Электроемкость уединенного проводника.',
+                answer: `<p><b>Теория и доказательство свойств проводника.</b> В проводниках имеются свободные носители заряда (электроны в металлах). При внесении проводника во внешнее электростатическое поле происходит электростатическая индукция (перераспределение зарядов) до тех пор, пока поле индуцированных зарядов не скомпенсирует внешнее поле внутри проводника:<br>
+1. Напряженность поля внутри проводника равна нулю $(E_{\\text{внут}} = 0)$, иначе свободные заряды продолжали бы упорядоченно двигаться.<br>
+2. Весь проводник эквипотенциален $(\\varphi = \\text{const})$, так как $E = -\\nabla\\varphi = 0$ внутри и $E_\\tau = 0$ на границе.<br>
+3. Избыточные статические заряды располагаются только на внешней поверхности проводника (по теореме Гаусса для любой замкнутой поверхности внутри проводника $\\oint E\\,dS = 0 \\Rightarrow q_{\\text{внут}} = 0$).<br>
+4. Напряженность поля вблизи поверхности проводника направлена по нормали к ней и равна $E = \\frac{\\sigma}{\\varepsilon_0}$ (доказывается по теореме Гаусса для малого цилиндра, пересекающего поверхность).</p>
+<p><b>Электроемкость уединенного проводника.</b> Для уединенного проводника его потенциал $\\varphi$ прямо пропорционален его заряду $q$. Коэффициент пропорциональности называется электроемкостью: $C = \\frac{q}{\\varphi}$ (единица — Фарад, 1 Ф = 1 Кл/В). Для уединенного шара радиуса $R$: $\\varphi = \\frac{q}{4\\pi\\varepsilon_0 R} \\Rightarrow C = 4\\pi\\varepsilon_0 R$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't44',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 44',
+                question: 'Конденсаторы. Емкость плоского конденсатора. Соединения конденсаторов.',
+                answer: `<p><b>Теория.</b> Конденсатор — система двух проводников (обкладок), разделенных слоем диэлектрика, толщина которого мала по сравнению с размерами обкладок (поле сосредоточено внутри). Емкость конденсатора: $C = \\frac{q}{\\varphi_1 - \\varphi_2} = \\frac{q}{U}$.</p>
+<p><b>Вывод емкости плоского конденсатора.</b> Пусть две параллельные пластины площадью $S$ на расстоянии $d$ несут заряды $+q$ и $-q$ $(\\sigma = q/S)$, а пространство заполнено диэлектриком с проницаемостью $\\varepsilon$. Поле внутри равно сумме полей двух пластин: $E = \\frac{\\sigma}{2\\varepsilon_0\\varepsilon} + \\frac{\\sigma}{2\\varepsilon_0\\varepsilon} = \\frac{\\sigma}{\\varepsilon_0\\varepsilon} = \\frac{q}{\\varepsilon_0\\varepsilon S}$. Разность потенциалов $U = Ed = \\frac{qd}{\\varepsilon_0\\varepsilon S}$. Подставляя в определение $C = q/U$, получаем: $C = \\frac{\\varepsilon_0\\varepsilon S}{d}$.</p>
+<p><b>Вывод формул соединений конденсаторов:</b><br>
+• <i>Параллельное соединение:</i> напряжения одинаковы $(U = U_1 = U_2 = \\dots)$, общий заряд складывается $(q = \\sum q_i)$. Деля на $U$: $\\frac{q}{U} = \\sum_{i=1}^N \\frac{q_i}{U} \\Rightarrow C_{\\text{пар}} = \\sum_{i=1}^N C_i$.<br>
+• <i>Последовательное соединение:</i> вследствие электростатической индукции заряды равны $(q = q_1 = q_2 = \\dots)$, общее напряжение $U = \\sum U_i$. Деля на $q$: $\\frac{U}{q} = \\sum_{i=1}^N \\frac{U_i}{q} \\Rightarrow \\frac{1}{C_{\\text{посл}}} = \\sum_{i=1}^N \\frac{1}{C_i}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't45',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 45',
+                question: 'Энергия системы зарядов, уединенного проводника и конденсатора. Энергия электрического поля.',
+                answer: `<p><b>Вывод энергии системы зарядов.</b> Потенциальная энергия взаимодействия двух зарядов $W_{12} = q_1\\varphi_{12} = q_2\\varphi_{21} = \\frac{1}{2}(q_1\\varphi_{12} + q_2\\varphi_{21})$. Обобщая на систему из $N$ неподвижных точечных зарядов: $W = \\frac{1}{2}\\sum_{i=1}^N q_i\\varphi_i$, где $\\varphi_i$ — потенциал, создаваемый в точке нахождения $i$-го заряда всеми остальными зарядами.</p>
+<p><b>Энергия уединенного проводника и конденсатора.</b> Уединенный проводник можно рассматривать как систему бесконечно малых зарядов $dq$ при одинаковом потенциале $\\varphi$: $W = \\frac{1}{2}\\varphi\\int dq = \\frac{1}{2}q\\varphi = \\frac{C\\varphi^2}{2} = \\frac{q^2}{2C}$. Для конденсатора (обкладки $+q, -q$ с потенциалами $\\varphi_1, \\varphi_2$): $W = \\frac{1}{2}(q\\varphi_1 - q\\varphi_2) = \\frac{1}{2}q(\\varphi_1 - \\varphi_2) = \\frac{qU}{2} = \\frac{CU^2}{2} = \\frac{q^2}{2C}$.</p>
+<p><b>Вывод объемной плотности энергии электрического поля.</b> Подставим в энергию плоского конденсатора $C = \\frac{\\varepsilon_0\\varepsilon S}{d}$ и $U = Ed$: $W = \\frac{1}{2}\\left(\\frac{\\varepsilon_0\\varepsilon S}{d}\\right)(Ed)^2 = \\frac{\\varepsilon_0\\varepsilon E^2}{2}(Sd) = w_e V$, где $V = Sd$ — объем пространства между обкладками. Отсюда объемная плотность энергии электростатического поля:</p>
+<p>$$w_e = \\frac{dW}{dV} = \\frac{\\varepsilon_0\\varepsilon E^2}{2} = \\frac{(E, D)}{2}.$$</p>`,
+                status: 'new'
+            },
+            {
+                id: 't46',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 46',
+                question: 'Электрическое поле в диэлектриках. Полярные и неполярные диэлектрики. Поляризация.',
+                answer: `<p><b>Теория.</b> Диэлектрики — вещества, практически не проводящие электрический ток, так как в них отсутствуют свободные носители заряда (все электроны связаны в атомах и молекулах).</p>
+<p><b>Виды диэлектриков и механизмы поляризации:</b><br>
+• <i>Неполярные диэлектрики</i> $(H_2, N_2, CH_4)$: центры положительных и отрицательных зарядов молекулы в отсутствие поля совпадают $(p_0 = 0)$. Во внешнем поле происходит электронная (деформационная) поляризация — смещение электронных оболочек относительно ядер и возникновение индуцированного дипольного момента $p = \\alpha\\varepsilon_0 E$ ($\\alpha$ — поляризуемость).<br>
+• <i>Полярные диэлектрики</i> $(H_2O, NH_3, HCl)$: центры зарядов не совпадают даже без поля, молекулы обладают собственным дипольным моментом $p_0 \\ne 0$, но из-за теплового движения ориентированы хаотически. Во внешнем поле возникает ориентационная поляризация — частичная ориентация диполей вдоль поля.</p>
+<p><b>Вектор поляризации.</b> Количественной мерой поляризации является вектор поляризации $P$, равный дипольному моменту единицы объема диэлектрика: $P = \\frac{1}{\\Delta V}\\sum_i p_i = \\chi\\varepsilon_0 E$, где $\\chi$ — диэлектрическая восприимчивость вещества. На поверхности поляризованного диэлектрика появляются связанные заряды с поверхностной плотностью $\\sigma' = P_n$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't47',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 47',
+                question: 'Вектор электрического смещения. Теорема Гаусса для поля в диэлектрике. Условия на границе раздела.',
+                answer: `<p><b>Вывод теоремы Гаусса для диэлектриков.</b> Полное поле в диэлектрике складывается из поля свободных зарядов $E_0$ и поля связанных зарядов $E'$: $E = E_0 + E'$. По теореме Гаусса в вакууме поток $E$ определяется суммой свободных $(q)$ и связанных $(q')$ зарядов внутри замкнутой поверхности $S$: $\\oint_S (E, dS) = \\frac{q + q'}{\\varepsilon_0}$. Связанный заряд внутри $S$ равен заряду, прошедшему через $S$ при поляризации со знаком минус: $q' = -\\oint_S (P, dS)$. Подставляя $q'$ и перенося интеграл влево, получаем: $\\oint_S (\\varepsilon_0 E + P, dS) = q_{\\text{своб}}$.</p>
+<p>Величина $D = \\varepsilon_0 E + P$ называется вектором электрического смещения (электрической индукции). Для изотропного диэлектрика $P = \\chi\\varepsilon_0 E$, поэтому $D = \\varepsilon_0(1+\\chi)E = \\varepsilon_0\\varepsilon E$, где $\\varepsilon = 1+\\chi$ — диэлектрическая проницаемость среды. Теорема Гаусса для диэлектриков:</p>
+<p>$$\\oint_S (D, dS) = \\sum_i q_{i,\\text{своб}}^{\\text{внут}}.$$</p>
+<p><b>Условия на границе раздела двух диэлектриков $(\\varepsilon_1, \\varepsilon_2)$:</b><br>
+1. Из теоремы о циркуляции $\\oint E\\,dl = 0$ для бесконечно узкого прямоугольного контура, охватывающего границу, следует непрерывность тангенциальной составляющей напряженности: $E_{1\\tau} = E_{2\\tau}$ (или $\\frac{D_{1\\tau}}{\\varepsilon_1} = \\frac{D_{2\\tau}}{\\varepsilon_2}$).<br>
+2. Из теоремы Гаусса $\\oint D\\,dS = q_{\\text{своб}}$ для бесконечно низкого цилиндра на границе: $D_{2n} - D_{1n} = \\sigma_{\\text{своб}}$. Если свободных зарядов на границе нет $(\\sigma_{\\text{своб}} = 0)$, нормальная составляющая смещения непрерывна: $D_{1n} = D_{2n}$ (или $\\varepsilon_1 E_{1n} = \\varepsilon_2 E_{2n}$). Отсюда закон преломления силовых линий: $\\frac{\\text{tg}\\,\\alpha_1}{\\text{tg}\\,\\alpha_2} = \\frac{\\varepsilon_1}{\\varepsilon_2}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't48',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 48',
+                question: 'Постоянный электрический ток. Сила и плотность тока. Сторонние силы. Электродвижущая сила (ЭДС) и напряжение.',
+                answer: `<p><b>Теория.</b> Электрический ток — упорядоченное (направленное) движение свободных носителей заряда. Ток называется постоянным, если его сила и направление не меняются со временем.</p>
+<p><b>Сила и плотность тока.</b> Сила тока $I$ — скалярная величина, равная заряду $dq$, проходящему через поперечное сечение проводника за единицу времени: $I = \\frac{dq}{dt}$ (для постоянного тока $I = q/t$, измеряется в Амперах). Плотность тока $j$ — вектор, направленный по движению положительных носителей, модуль которого равен силе тока через единицу площади перпендикулярного сечения: $j = \\frac{dI}{dS_\\perp}$. Если концентрация носителей $n$, заряд каждого $q_0$, а средняя скорость упорядоченного движения $u$, то за время $dt$ через площадку $dS_\\perp$ пройдут носители из объема $u\\,dt\\,dS_\\perp$: $dq = q_0 n u\\,dt\\,dS_\\perp \\Rightarrow j = \\frac{dq}{dt\\,dS_\\perp} = q_0 n u$, $I = \\int_S (j, dS)$.</p>
+<p><b>Сторонние силы, ЭДС и напряжение.</b> Одни только кулоновские силы не могут поддерживать постоянный ток в замкнутой цепи, так как их работа по замкнутому контуру равна нулю. Необходимы сторонние силы $F_{\\text{стор}}$ неэлектростатического происхождения. Напряженность поля сторонних сил $E_{\\text{стор}} = F_{\\text{стор}} / q_0$. Электродвижущая сила (ЭДС) $\\mathcal{E}$ на участке $1 \\to 2$ (или в замкнутой цепи) равна работе сторонних сил по перемещению единичного положительного заряда: $\\mathcal{E}_{12} = \\frac{A_{12}^{\\text{стор}}}{q_0} = \\int_1^2 (E_{\\text{стор}}, dl)$ $(\\mathcal{E} = \\oint (E_{\\text{стор}}, dl))$. Напряжение $U_{12}$ на участке $1 \\to 2$ — работа всех сил (кулоновских и сторонних) по перемещению единичного положительного заряда: $U_{12} = \\frac{A_{12}^{\\text{кул}} + A_{12}^{\\text{стор}}}{q_0} = (\\varphi_1 - \\varphi_2) + \\mathcal{E}_{12}$. Для однородного участка цепи $(\\mathcal{E}_{12} = 0)$ напряжение совпадает с разностью потенциалов: $U_{12} = \\varphi_1 - \\varphi_2$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't49',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 49',
+                question: 'Закон Ома для однородного участка цепи. Сопротивление проводников. Зависимость от температуры.',
+                answer: `<p><b>Вывод закона Ома из электронной теории.</b> В дифференциальной форме закон Ома устанавливает пропорциональность плотности тока напряженности поля: $j = \\sigma E = \\frac{1}{\\rho}E$ ($\\sigma$ — удельная проводимость, $\\rho$ — удельное сопротивление). Классический вывод (модель Друде): под действием поля $E$ электрон с зарядом $e$ и массой $m$ получает ускорение $a = \\frac{eE}{m}$. За среднее время свободного пробега $\\tau$ он приобретает максимальную скорость $u_{\\max} = a\\tau = \\frac{eE\\tau}{m}$, а средняя скорость дрейфа $u = \\frac{1}{2}u_{\\max} = \\frac{e\\tau}{2m}E$. Подставляем в формулу плотности тока $j = enu$:</p>
+<p>$$j = \\left(\\frac{e^2 n\\tau}{2m}\\right)E = \\sigma E \\Rightarrow \\sigma = \\frac{e^2 n\\tau}{2m}, \\qquad \\rho = \\frac{2m}{e^2 n\\tau}.$$</p>
+<p><b>Переход к интегральной форме</b> (для однородного цилиндрического проводника длины $l$ и сечения $S$). Поле вдоль проводника однородно: $E = \\frac{\\varphi_1 - \\varphi_2}{l} = \\frac{U}{l}$, плотность тока $j = \\frac{I}{S}$. Подставляя в $j = \\frac{1}{\\rho}E$: $\\frac{I}{S} = \\frac{1}{\\rho}\\frac{U}{l} \\Rightarrow I = \\frac{U}{\\rho\\frac{l}{S}} = \\frac{U}{R}$, где $R = \\rho\\frac{l}{S}$ — электрическое сопротивление проводника (измеряется в Омах).</p>
+<p><b>Зависимость сопротивления от температуры.</b> При повышении температуры усиливаются тепловые колебания ионов решетки, уменьшается длина свободного пробега электронов и растет удельное сопротивление металлов по линейному закону: $\\rho(t) = \\rho_0(1 + \\alpha t)$, $R(t) = R_0(1 + \\alpha t)$, где $\\alpha$ — температурный коэффициент сопротивления (для чистых металлов $\\alpha \\approx \\frac{1}{273}\\text{ К}^{-1}$). У полупроводников и электролитов с ростом температуры концентрация носителей растет экспоненциально, поэтому сопротивление падает $(\\alpha < 0)$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't50',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 50',
+                question: 'Закон Ома для неоднородного участка цепи.',
+                answer: `<p><b>Теория и вывод.</b> Неоднородный участок цепи — участок, содержащий источник ЭДС (на носители заряда действуют как кулоновские силы поля $E$, так и сторонние силы $E_{\\text{стор}}$). Обобщенный закон Ома в дифференциальной форме имеет вид: $j = \\sigma(E + E_{\\text{стор}}) = \\frac{1}{\\rho}(E + E_{\\text{стор}})$.</p>
+<p>Рассмотрим неоднородный участок цепи $1 \\to 2$ постоянного сечения $S(l)$ с постоянным током $I$. Выразим суммарное поле $E + E_{\\text{стор}} = \\rho j$, умножим скалярно на элемент длины $dl$ (вдоль предполагаемого направления тока от 1 к 2) и проинтегрируем от точки 1 до точки 2:</p>
+<p>$$\\int_1^2 (E, dl) + \\int_1^2 (E_{\\text{стор}}, dl) = \\int_1^2 \\rho j\\,dl.$$</p>
+<p>Первый интеграл равен убыли потенциала $\\varphi_1 - \\varphi_2$, второй по определению равен ЭДС $\\mathcal{E}_{12}$ на участке, а в правой части подставим $j = I/S(l)$ и вынесем постоянный ток $I$ за знак интеграла: $(\\varphi_1 - \\varphi_2) + \\mathcal{E}_{12} = I\\int_1^2 \\frac{\\rho\\,dl}{S(l)} = IR_{12}$, где $R_{12}$ — полное сопротивление участка (включая внутреннее сопротивление источника $r$). Получаем закон Ома для неоднородного участка цепи:</p>
+<p>$$I = \\frac{(\\varphi_1 - \\varphi_2) + \\mathcal{E}_{12}}{R_{12}} = \\frac{U_{12}}{R_{12}}.$$</p>
+<p><b>Частный случай (замкнутая цепь).</b> Точки 1 и 2 совпадают $(\\varphi_1 = \\varphi_2)$, сопротивление цепи $R_{\\text{общ}} = R + r$: $I = \\frac{\\mathcal{E}}{R + r}$.</p>`,
+                status: 'new'
+            },
+            {
+                id: 't51',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 51',
+                question: 'Работа и мощность тока. Закон Джоуля-Ленца.',
+                answer: `<p><b>Вывод работы и мощности тока.</b> Пусть по участку цепи с напряжением $U$ за время $dt$ переносится заряд $dq = I\\,dt$. Элементарная работа электрического поля (и сторонних сил) по перемещению этого заряда равна: $dA = U\\,dq = UI\\,dt \\Rightarrow A = \\int_0^t UI\\,dt$. Для постоянного тока: $A = UIt$. Мощность тока $P$ равна работе за единицу времени: $P = \\frac{dA}{dt} = UI$.</p>
+<p><b>Вывод закона Джоуля-Ленца (интегральная и дифференциальная формы).</b> Если участок цепи однородный и неподвижный (в нем не совершается механическая работа и не идут химические реакции), вся работа тока идет на увеличение внутренней энергии проводника (нагревание), то есть выделяется количество теплоты $Q = A$. Подставляя $U = IR$ из закона Ома: $Q = UIt = I^2 Rt = \\frac{U^2}{R}t$, $P_{\\text{тепл}} = I^2 R = \\frac{U^2}{R}$.</p>
+<p>Для вывода дифференциальной формы выделим элементарный цилиндр объема $dV = S\\,dl$, сопротивление которого $dR = \\rho\\frac{dl}{S}$, а ток $I = jS$. Теплота, выделяемая за время $dt$: $dQ = I^2 dR\\,dt = (jS)^2\\left(\\rho\\frac{dl}{S}\\right)dt = \\rho j^2(S\\,dl)dt = \\rho j^2 dV\\,dt$. Удельная тепловая мощность тока (количество теплоты в единице объема за единицу времени):</p>
+<p>$$w_{\\text{тепл}} = \\frac{dQ}{dV\\,dt} = \\rho j^2 = \\sigma E^2 = (j, E).$$</p>`,
+                status: 'new'
+            },
+            {
+                id: 't52',
+                section: 'Раздел 3. Электростатика и постоянный ток',
+                ticket: 'Билет 52',
+                question: 'Правила Кирхгофа для разветвленных электрических цепей.',
+                answer: `<p><b>Теория.</b> Применяются для расчета сложных разветвленных цепей постоянного тока. <i>Узел</i> — точка цепи, в которой сходятся не менее трех проводников. <i>Контур</i> — любой замкнутый путь, проходящий по нескольким ветвям цепи.</p>
+<p><b>Формулировка и доказательство правил Кирхгофа:</b><br>
+1. <i>Первое правило Кирхгофа (правило узлов):</i> алгебраическая сумма сил токов, сходящихся в любом узле цепи, равна нулю: $\\sum_{k=1}^n I_k = 0$ (втекающие в узел токи берутся со знаком «+», вытекающие — со знаком «−»).<br>
+<i>Доказательство:</i> следует из закона сохранения электрического заряда и стационарности тока. В узле заряды не могут накапливаться или исчезать $(\\frac{dq_{\\text{узла}}}{dt} = 0)$, поэтому заряд, притекающий к узлу за время $dt$, равен заряду, утекающему от него: $\\sum I_{\\text{втек}}dt = \\sum I_{\\text{вытек}}dt$.<br>
+2. <i>Второе правило Кирхгофа (правило контуров):</i> в любом замкнутом контуре, произвольно выделенном в разветвленной цепи, алгебраическая сумма произведений сил токов на сопротивления соответствующих участков этого контура равна алгебраической сумме ЭДС, действующих в этом контуре: $\\sum_{k=1}^m I_k R_k = \\sum_{k=1}^m \\mathcal{E}_k$.<br>
+<i>Доказательство:</i> следует из потенциальности электростатического поля. Выберем направление обхода контура и запишем закон Ома для каждого $k$-го участка $(k = 1\\dots m)$: $I_1 R_1 = (\\varphi_1 - \\varphi_2) + \\mathcal{E}_1$, $I_2 R_2 = (\\varphi_2 - \\varphi_3) + \\mathcal{E}_2, \\dots, I_m R_m = (\\varphi_m - \\varphi_1) + \\mathcal{E}_m$. Сложим почленно все $m$ уравнений. Потенциалы узлов взаимно уничтожатся $(\\sum(\\varphi_k - \\varphi_{k+1}) = 0)$, и мы получим $\\sum I_k R_k = \\sum \\mathcal{E}_k$. (Знак «+» ставится, если направление тока или действие ЭДС от «−» к «+» совпадает с направлением обхода контура; иначе — «−»).</p>`,
+                status: 'new'
+            }
+        ];
+
+        const STORAGE_KEY = 'physics_exam_flashcards_v2';
+        const THEME_KEY = 'physics_exam_theme_v1';
+
+        let cards = [];
+        let currentSection = 'all';
+        let currentStatusFilter = 'all';
+        let currentCard = null;
+        let isFlipped = false;
+
+        // DOM Elements
+        const cardWrapper = document.getElementById('cardWrapper');
+        const flashcard = document.getElementById('flashcard');
+        const emptyState = document.getElementById('emptyState');
+        const actionButtons = document.getElementById('actionButtons');
+        const cardSection = document.getElementById('cardSection');
+        const cardStatusBadge = document.getElementById('cardStatusBadge');
+        const cardTicket = document.getElementById('cardTicket');
+        const cardBackTicket = document.getElementById('cardBackTicket');
+        const cardQuestion = document.getElementById('cardQuestion');
+        const cardAnswer = document.getElementById('cardAnswer');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const sectionFilter = document.getElementById('sectionFilter');
+        const statusTabs = document.querySelectorAll('.status-tab');
+        const rateButtons = document.querySelectorAll('.rate-btn');
+
+        // Modals
+        const addModal = document.getElementById('addModal');
+        const confirmModal = document.getElementById('confirmModal');
+
+        // Load Cards
+        function loadCards() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    cards = JSON.parse(saved);
+                } catch (e) {
+                    cards = [...INITIAL_CARDS];
+                }
+            } else {
+                cards = [...INITIAL_CARDS];
+                saveCards();
+            }
+        }
+
+        function saveCards() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+        }
+
+        // Theme Management
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').textContent = '☀️';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').textContent = '🌙';
+            }
+        }
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+        });
+
+        // Typeset MathJax safely
+        function renderMath() {
+            if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                window.MathJax.typesetPromise([cardQuestion, cardAnswer]).catch((err) => console.log('MathJax error:', err));
+            }
+        }
+
+        // Filtered list helper
+        function getSectionCards() {
+            if (currentSection === 'all') return cards;
+            return cards.filter(c => c.section === currentSection);
+        }
+
+        function getFilteredCards() {
+            const secCards = getSectionCards();
+            if (currentStatusFilter === 'all') return secCards;
+            return secCards.filter(c => c.status === currentStatusFilter);
+        }
+
+        // Update Counters and Progress Bar
+        function updateUIStats() {
+            const secCards = getSectionCards();
+            const counts = {
+                all: secCards.length,
+                new: secCards.filter(c => c.status === 'new').length,
+                dontknow: secCards.filter(c => c.status === 'dontknow').length,
+                hard: secCards.filter(c => c.status === 'hard').length,
+                know: secCards.filter(c => c.status === 'know').length
+            };
+
+            statusTabs.forEach(tab => {
+                const st = tab.dataset.status;
+                const badge = tab.querySelector('.badge');
+                badge.textContent = counts[st];
+
+                // Active styling
+                if (st === currentStatusFilter) {
+                    tab.className = 'status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border bg-indigo-600 text-white border-indigo-600';
+                    badge.className = 'badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-white/20 text-white';
+                } else {
+                    tab.className = 'status-tab px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-sm border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700';
+                    if (st === 'dontknow') {
+                        badge.className = 'badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300';
+                    } else if (st === 'hard') {
+                        badge.className = 'badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300';
+                    } else if (st === 'know') {
+                        badge.className = 'badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300';
+                    } else {
+                        badge.className = 'badge ml-1.5 px-1.5 py-0.5 text-xs rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300';
+                    }
+                }
+            });
+
+            // Overall Progress Bar (all cards)
+            const totalAll = cards.length;
+            const totalKnow = cards.filter(c => c.status === 'know').length;
+            const pct = totalAll > 0 ? Math.round((totalKnow / totalAll) * 100) : 0;
+            progressBar.style.width = `${pct}%`;
+            progressText.textContent = `${pct}% (${totalKnow} / ${totalAll})`;
+        }
+
+        // Status label styling on card front
+        function applyStatusBadge(status) {
+            const map = {
+                new: { text: 'Не изучено', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
+                dontknow: { text: 'Не знаю', cls: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300' },
+                hard: { text: 'Знаю плохо', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' },
+                know: { text: 'Знаю', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' }
+            };
+            const info = map[status] || map.new;
+            cardStatusBadge.textContent = info.text;
+            cardStatusBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg ${info.cls}`;
+        }
+
+        // Show random card from filtered list
+        function pickNextCard(excludeId = null) {
+            const pool = getFilteredCards();
+            updateUIStats();
+
+            if (pool.length === 0) {
+                currentCard = null;
+                cardWrapper.classList.add('hidden');
+                actionButtons.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            cardWrapper.classList.remove('hidden');
+            actionButtons.classList.remove('hidden');
+
+            let candidates = pool;
+            if (excludeId && pool.length > 1) {
+                candidates = pool.filter(c => c.id !== excludeId);
+            }
+            const next = candidates[Math.floor(Math.random() * candidates.length)];
+            currentCard = next;
+
+            // Reset flip if needed
+            if (isFlipped) {
+                isFlipped = false;
+                flashcard.classList.remove('rotate-y-180');
+                setTimeout(() => populateCardContent(next), 150);
+            } else {
+                populateCardContent(next);
+            }
+        }
+
+        function populateCardContent(card) {
+            cardSection.textContent = card.section;
+            cardTicket.textContent = card.ticket;
+            cardBackTicket.textContent = `${card.ticket} — Ответ`;
+            cardQuestion.innerHTML = card.question;
+            cardAnswer.innerHTML = card.answer;
+            cardAnswer.scrollTop = 0;
+            applyStatusBadge(card.status);
+            renderMath();
+        }
+
+        // Flip Card
+        function flipCard() {
+            if (!currentCard) return;
+            isFlipped = !isFlipped;
+            flashcard.classList.toggle('rotate-y-180', isFlipped);
+            if (isFlipped) {
+                renderMath();
+            }
+        }
+
+        cardWrapper.addEventListener('click', (e) => {
+            // Не переворачиваем карточку при клике по тексту ответа или полосе прокрутки на обратной стороне
+            if (isFlipped && e.target.closest('#cardAnswer')) {
+                const rect = cardAnswer.getBoundingClientRect();
+                const isScrollbar = e.clientX >= rect.right - 12;
+                if (isScrollbar || window.getSelection().toString().length > 0) return;
+            }
+            flipCard();
+        });
+
+        // Rate Card
+        rateButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!currentCard) return;
+                const newStatus = btn.dataset.rate;
+                const idx = cards.findIndex(c => c.id === currentCard.id);
+                if (idx !== -1) {
+                    cards[idx].status = newStatus;
+                    saveCards();
+                }
+                pickNextCard(currentCard.id);
+            });
+        });
+
+        // Filters
+        sectionFilter.addEventListener('change', (e) => {
+            currentSection = e.target.value;
+            pickNextCard();
+        });
+
+        statusTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                currentStatusFilter = tab.dataset.status;
+                pickNextCard();
+            });
+        });
+
+        document.getElementById('showAllBtn').addEventListener('click', () => {
+            currentStatusFilter = 'all';
+            currentSection = 'all';
+            sectionFilter.value = 'all';
+            pickNextCard();
+        });
+
+        // Add Card Modal Logic
+        document.getElementById('addCardBtn').addEventListener('click', () => {
+            addModal.classList.remove('hidden');
+            addModal.classList.add('flex');
+        });
+        function closeAddModal() {
+            addModal.classList.add('hidden');
+            addModal.classList.remove('flex');
+        }
+        document.getElementById('closeModalBtn').addEventListener('click', closeAddModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeAddModal);
+
+        document.getElementById('addCardForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newCard = {
+                id: 'custom_' + Date.now(),
+                section: document.getElementById('newSection').value,
+                ticket: document.getElementById('newTicket').value.trim(),
+                question: document.getElementById('newQuestion').value.trim(),
+                answer: document.getElementById('newAnswer').value.trim(),
+                status: 'new'
+            };
+            cards.push(newCard);
+            saveCards();
+            e.target.reset();
+            closeAddModal();
+            updateUIStats();
+            if (!currentCard) pickNextCard();
+        });
+
+        // Reset Progress Modal Logic
+        document.getElementById('resetProgressBtn').addEventListener('click', () => {
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        });
+        function closeConfirmModal() {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+        }
+        document.getElementById('cancelResetBtn').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+            cards.forEach(c => c.status = 'new');
+            saveCards();
+            closeConfirmModal();
+            pickNextCard();
+        });
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadCards();
+            pickNextCard();
+            // Ensure MathJax typesets after script finishes loading
+            const checkMathJax = setInterval(() => {
+                if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                    renderMath();
+                    clearInterval(checkMathJax);
+                }
+            }, 200);
+        });
+    </script>
+</body>
+</html>
